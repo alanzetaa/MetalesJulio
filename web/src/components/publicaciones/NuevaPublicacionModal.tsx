@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Modal } from "../ui/Modal";
@@ -6,10 +6,10 @@ import { supabase, FOTOS_BUCKET } from "../../lib/supabaseClient";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { CATEGORIES } from "../../constants/categories";
-import { MAX_FOTOS, MAX_FOTO_BYTES, buildFotoPath } from "../../utils/publicaciones";
+import { MAX_FOTOS, MAX_FOTO_BYTES, FOTO_CACHE_CONTROL, buildFotoPath } from "../../utils/publicaciones";
 import { contieneInsulto } from "../../utils/moderacion";
 import { capitalizarOracion } from "../../utils/format";
-import { comprimirImagen } from "../../utils/imageCompression";
+import { comprimirImagen, FotoNoSoportadaError } from "../../utils/imageCompression";
 import type { TipoPublicacion } from "../../lib/database.types";
 import { publicacionSchema, type PublicacionFormValues } from "./publicacionSchema";
 
@@ -26,6 +26,12 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [subiendo, setSubiendo] = useState(false);
+  // Comprimir (y sobre todo convertir una HEIC) tarda unos segundos: mientras
+  // tanto no se deja publicar, porque saldría sin las fotos. El contador
+  // descarta el resultado de una selección vieja si la persona eligió otras
+  // fotos (o cerró el modal) antes de que terminara.
+  const [procesando, setProcesando] = useState(false);
+  const seleccionRef = useRef(0);
 
   const {
     register,
@@ -40,22 +46,47 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
   function handleClose() {
     reset({ titulo: "", categoria: "", descripcion: "" });
     setTipo("ofrezco");
+    seleccionRef.current++;
+    setProcesando(false);
     setFiles([]);
-    setPreviews([]);
+    reemplazarPreviews([]);
     onClose();
   }
 
+  function reemplazarPreviews(nuevos: File[]) {
+    setPreviews((viejas) => {
+      viejas.forEach((url) => URL.revokeObjectURL(url));
+      return nuevos.map((f) => URL.createObjectURL(f));
+    });
+  }
+
   async function handleFotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const elegidos = Array.from(e.target.files ?? []).slice(0, MAX_FOTOS);
-    if ((e.target.files?.length ?? 0) > MAX_FOTOS) {
+    const input = e.target;
+    const elegidos = Array.from(input.files ?? []).slice(0, MAX_FOTOS);
+    if ((input.files?.length ?? 0) > MAX_FOTOS) {
       showToast(`Máximo ${MAX_FOTOS} fotos — se van a usar las primeras ${MAX_FOTOS}.`);
     }
+    const seleccion = ++seleccionRef.current;
+    setProcesando(true);
     // Se comprime acá (al elegir), no recién al subir, para que la
     // vista previa ya muestre lo que realmente se va a subir — ver
     // reglas.md ("Compresión de fotos").
-    const comprimidos = await Promise.all(elegidos.map((f) => comprimirImagen(f)));
+    let comprimidos: File[];
+    try {
+      comprimidos = await Promise.all(elegidos.map((f) => comprimirImagen(f)));
+    } catch (err) {
+      if (seleccion !== seleccionRef.current) return;
+      setProcesando(false);
+      input.value = "";
+      setFiles([]);
+      reemplazarPreviews([]);
+      showToast(err instanceof FotoNoSoportadaError ? err.message : "No pudimos procesar esas fotos.");
+      return;
+    }
+    if (seleccion !== seleccionRef.current) return;
+    setProcesando(false);
     setFiles(comprimidos);
-    setPreviews(comprimidos.map((f) => URL.createObjectURL(f)));
+    reemplazarPreviews(comprimidos);
   }
 
   async function onSubmit(values: PublicacionFormValues) {
@@ -75,7 +106,7 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
       const uploads = await Promise.all(
         files.map(async (file) => {
           const path = buildFotoPath(session.user.id, file.name);
-          const res = await supabase.storage.from(FOTOS_BUCKET).upload(path, file);
+          const res = await supabase.storage.from(FOTOS_BUCKET).upload(path, file, { cacheControl: FOTO_CACHE_CONTROL });
           return { res, path };
         })
       );
@@ -170,7 +201,9 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
                 Elegir fotos
               </label>
               <span className="file-input-status">
-                {files.length > 0 ? `${files.length} foto${files.length === 1 ? "" : "s"} elegida${files.length === 1 ? "" : "s"}` : "Ninguna foto elegida"}
+                {procesando
+                  ? "Procesando fotos…"
+                  : files.length > 0 ? `${files.length} foto${files.length === 1 ? "" : "s"} elegida${files.length === 1 ? "" : "s"}` : "Ninguna foto elegida"}
               </span>
             </div>
             <input
@@ -195,7 +228,7 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
           <button type="button" className="btn btn-outline-dark" onClick={handleClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-dark" disabled={subiendo}>
+          <button type="submit" className="btn btn-dark" disabled={subiendo || procesando}>
             Publicar
           </button>
         </div>

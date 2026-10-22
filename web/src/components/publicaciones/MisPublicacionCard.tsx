@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { PublicacionRow } from "../../lib/database.types";
-import { fotoUrl } from "../../lib/supabaseClient";
+import { FotoPublicacion } from "../ui/FotoPublicacion";
 import { capitalizarOracion } from "../../utils/format";
 import { EDIT_WINDOW_MINUTES, MAX_FOTOS, puedeEditarPublicacion, tipoBadgeClass, tipoCardClass, tipoLabel } from "../../utils/publicaciones";
 
@@ -48,7 +48,7 @@ export function MisPublicacionCard({
       <div className="mis-pub-fotos-row">
         {fotos.map((path, i) => (
           <div className="mis-pub-foto-thumb" key={path}>
-            <img src={fotoUrl(path)} alt="" onClick={() => onOpenFoto(fotos, i)} />
+            <FotoPublicacion path={path} onClick={() => onOpenFoto(fotos, i)} />
             <button
               type="button"
               className="mis-pub-foto-quitar"

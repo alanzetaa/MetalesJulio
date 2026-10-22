@@ -344,6 +344,15 @@ nav.links a:hover{opacity:1;}
 .mis-pub-fotos-row{display:flex;gap:8px;flex-wrap:wrap;}
 .mis-pub-foto-thumb{position:relative;width:68px;height:68px;flex-shrink:0;}
 .mis-pub-foto-thumb img{width:100%;height:100%;object-fit:cover;border-radius:8px;cursor:pointer;display:block;}
+/* Reemplaza a una foto que el navegador no pudo mostrar (FotoPublicacion.tsx) */
+.foto-no-disponible{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  width:100%;height:100%;padding:6px;background:var(--color-bg-soft);
+  color:var(--color-muted);font-size:12px;font-weight:600;
+}
+.card-foto-wrap:hover .foto-no-disponible{transform:none;}
+.mis-pub-foto-thumb .foto-no-disponible{border-radius:8px;font-size:10px;cursor:pointer;}
+.lightbox-inner .foto-no-disponible{width:min(420px,80vw);height:260px;border-radius:10px;font-size:14px;}
 .mis-pub-foto-quitar{
   position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;
   background:var(--color-primary);color:#fff;border:2px solid #fff;font-size:12px;line-height:1;

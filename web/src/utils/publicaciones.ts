@@ -5,6 +5,11 @@ import type { TipoPublicacion } from "../lib/database.types";
 export const MAX_FOTOS = 2;
 export const MAX_FOTO_BYTES = 5 * 1024 * 1024;
 
+// Cada foto se sube con un nombre único (UUID) y nunca se pisa, así que el
+// navegador/CDN la puede guardar en caché un año entero (el default de
+// Supabase es 1 hora, pasada la cual el navegador vuelve a pedir cada foto).
+export const FOTO_CACHE_CONTROL = "31536000";
+
 export function tipoLabel(tipo: TipoPublicacion): string {
   return tipo === "busco" ? "Busco" : "Ofrezco";
 }

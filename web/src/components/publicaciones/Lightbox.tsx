@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { fotoUrl } from "../../lib/supabaseClient";
+import { FotoPublicacion } from "../ui/FotoPublicacion";
 
 interface LightboxProps {
   fotoPaths: string[] | null;
@@ -39,7 +39,7 @@ export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxP
         >
           ‹
         </button>
-        <img className="lightbox-img" src={fotoUrl(fotoPaths[index])} alt="" />
+        <FotoPublicacion className="lightbox-img" path={fotoPaths[index]} lazy={false} />
         <button
           type="button"
           className="lightbox-nav lightbox-next"

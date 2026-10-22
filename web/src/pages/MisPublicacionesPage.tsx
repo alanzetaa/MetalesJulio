@@ -9,8 +9,8 @@ import { NuevaPublicacionModal } from "../components/publicaciones/NuevaPublicac
 import { EditarPublicacionModal } from "../components/publicaciones/EditarPublicacionModal";
 import { MisPublicacionCard, type MisPublicacionItem } from "../components/publicaciones/MisPublicacionCard";
 import { Lightbox } from "../components/publicaciones/Lightbox";
-import { MAX_FOTOS, MAX_FOTO_BYTES, buildFotoPath } from "../utils/publicaciones";
-import { comprimirImagen } from "../utils/imageCompression";
+import { MAX_FOTOS, MAX_FOTO_BYTES, FOTO_CACHE_CONTROL, buildFotoPath } from "../utils/publicaciones";
+import { comprimirImagen, FotoNoSoportadaError } from "../utils/imageCompression";
 import { TERMINOS_VERSION_ACTUAL } from "../constants/terminos";
 
 export function MisPublicacionesPage() {
@@ -23,6 +23,7 @@ export function MisPublicacionesPage() {
   const [editTarget, setEditTarget] = useState<MisPublicacionItem | null>(null);
   const fotoInputRef = useRef<HTMLInputElement | null>(null);
   const [fotoTargetId, setFotoTargetId] = useState<string | null>(null);
+  const subiendoFotoRef = useRef(false);
 
   // Publicar exige perfil completo Y haber aceptado la versión ACTUAL de
   // los Términos y Condiciones (ver reglas.md, "Términos y Condiciones") --
@@ -106,7 +107,24 @@ export function MisPublicacionesPage() {
     const seleccionado = e.target.files?.[0];
     e.target.value = "";
     if (!seleccionado || !fotoTargetId || !session) return;
-    const item = items.find((p) => p.id === fotoTargetId);
+    // Una sola foto a la vez: convertir/comprimir tarda unos segundos, y dos
+    // subidas en paralelo armarían el array nuevo sobre el mismo
+    // foto_paths viejo -- una pisaría a la otra y dejaría un archivo
+    // huérfano en Storage.
+    if (subiendoFotoRef.current) {
+      showToast("Esperá a que termine de subir la foto anterior.");
+      return;
+    }
+    subiendoFotoRef.current = true;
+    try {
+      await agregarFoto(seleccionado, fotoTargetId, session.user.id);
+    } finally {
+      subiendoFotoRef.current = false;
+    }
+  }
+
+  async function agregarFoto(seleccionado: File, targetId: string, ownerId: string) {
+    const item = items.find((p) => p.id === targetId);
     if (!item) return;
     if ((item.foto_paths ?? []).length >= MAX_FOTOS) {
       showToast(`Ya tenés ${MAX_FOTOS} fotos, quitá una para agregar otra.`);
@@ -116,19 +134,27 @@ export function MisPublicacionesPage() {
     // ("Compresión de fotos"): una foto de más de 5MB muchas veces
     // termina pesando bastante menos comprimida, no hace falta
     // rechazarla de entrada.
-    const file = await comprimirImagen(seleccionado);
+    let file: File;
+    try {
+      file = await comprimirImagen(seleccionado);
+    } catch (err) {
+      showToast(err instanceof FotoNoSoportadaError ? err.message : "No pudimos procesar esa foto.");
+      return;
+    }
     if (file.size > MAX_FOTO_BYTES) {
       showToast("La foto no puede pesar más de 5MB.");
       return;
     }
-    const path = buildFotoPath(session.user.id, file.name);
-    const { error: uploadError } = await supabase.storage.from(FOTOS_BUCKET).upload(path, file);
+    const path = buildFotoPath(ownerId, file.name);
+    const { error: uploadError } = await supabase.storage
+      .from(FOTOS_BUCKET)
+      .upload(path, file, { cacheControl: FOTO_CACHE_CONTROL });
     if (uploadError) {
       showToast(`Error al subir la foto: ${uploadError.message}`);
       return;
     }
     const nuevoArray = [...(item.foto_paths ?? []), path];
-    const { error } = await supabase.from("publicaciones").update({ foto_paths: nuevoArray }).eq("id", fotoTargetId);
+    const { error } = await supabase.from("publicaciones").update({ foto_paths: nuevoArray }).eq("id", targetId);
     if (error) {
       showToast(`Error al guardar la foto: ${error.message}`);
       return;

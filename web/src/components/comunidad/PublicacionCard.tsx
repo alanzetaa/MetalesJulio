@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import type { ComunidadPublicacionRow } from "../../lib/database.types";
-import { fotoUrl } from "../../lib/supabaseClient";
+import { FotoPublicacion } from "../ui/FotoPublicacion";
 import { capitalizarOracion, formatNombrePublico } from "../../utils/format";
 import { tipoBadgeClass, tipoCardClass, tipoLabel } from "../../utils/publicaciones";
 import { BookmarkIcon } from "../ui/BookmarkIcon";
@@ -65,7 +65,7 @@ export function PublicacionCard({
       <p className="card-name">{capitalizarOracion(item.titulo)}</p>
       {fotos.length > 0 && (
         <div className="card-foto-wrap" onClick={() => onOpenFoto(fotos)}>
-          <img className="card-foto" src={fotoUrl(fotos[0])} alt="" />
+          <FotoPublicacion className="card-foto" path={fotos[0]} />
           {fotos.length > 1 && <span className="card-foto-count">1/{fotos.length}</span>}
         </div>
       )}

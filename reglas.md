@@ -763,15 +763,58 @@ visitante nuevo.
 Las fotos de publicaciones se redimensionan (máximo 1600px de lado más
 largo) y se recomprimen a JPEG calidad 82% **en el navegador, antes de
 subirlas** — `src/utils/imageCompression.ts`, con Canvas nativo, sin
-ninguna librería externa. Se comprime al elegir la foto (no recién al
-enviar el formulario), para que la vista previa ya refleje lo que
-realmente se va a subir.
+ninguna librería externa (salvo la conversión de HEIC, ver "Fotos HEIC").
+Se comprime al elegir la foto (no recién al enviar el formulario), para
+que la vista previa ya refleje lo que realmente se va a subir. Mientras
+se procesa, "Publicar" queda deshabilitado (si no, la publicación saldría
+sin las fotos).
 
 Si la versión comprimida termina pesando más que la original (pasa con
 fotos ya chicas o ya muy comprimidas), o si el navegador no soporta
 `createImageBitmap`, se sube la original tal cual — nunca bloquea la
 publicación por esto. Los GIF se excluyen a propósito (pasarlos por
-canvas les rompe la animación).
+canvas les rompe la animación). La única excepción son las HEIC, que
+nunca se suben tal cual (ver abajo).
+
+## Fotos HEIC (iPhone)
+
+**Bug encontrado y arreglado**: algunas fotos de publicaciones no se
+veían (ícono de imagen rota) en Chrome, Edge y Firefox. Eran fotos en
+formato **HEIC/HEIF**, el formato por defecto de la cámara del iPhone,
+que solo Safari sabe mostrar. Pasaba porque `createImageBitmap` no puede
+abrir una HEIC en Chrome, y la compresión en ese caso subía la original
+tal cual — 3 de las 134 fotos del bucket quedaron así (octubre 2026).
+
+- `comprimirImagen()` detecta las HEIC (por `type` **o** por extensión
+  `.heic`/`.heif`, porque en Windows el navegador muchas veces deja el
+  `type` vacío) y las **convierte a JPEG antes de comprimirlas**, con la
+  librería `heic-to` (versión fija, build `heic-to/csp`). Se carga con
+  `import()` dinámico solo cuando alguien elige una HEIC (pesa ~3MB,
+  ~800KB comprimida), así que nadie más la descarga.
+- **Una HEIC nunca se sube tal cual**: si la conversión falla (o tarda
+  más de 30 segundos), se lanza `FotoNoSoportadaError` y la persona ve un
+  aviso en vez de terminar con una foto rota para el resto de la
+  comunidad. El tope de tiempo es necesario: si el worker interno de
+  `heic-to` falla una vez, la librería lo sigue reusando y las
+  conversiones siguientes no terminan nunca.
+- Necesita `worker-src 'self' blob:` en la CSP de `vercel.json` — ver
+  "Cabeceras de seguridad HTTP". En `npm run dev` funciona igual sin eso
+  (ahí no hay CSP), así que un cambio a la CSP puede romper esto sin que
+  se note localmente.
+- Para las fotos que ya estaban rotas (o cualquier foto que el navegador
+  no pueda mostrar), `FotoPublicacion` (`src/components/ui/FotoPublicacion.tsx`)
+  muestra "Foto no disponible" en vez del ícono de imagen rota. Las 3
+  HEIC viejas solo se arreglan si su dueño las vuelve a subir.
+
+**De paso, velocidad de carga**: las fotos de las cards se cargan recién
+cuando están por aparecer en pantalla (`loading="lazy"`; la del lightbox
+no) y se suben con `cacheControl` de un año (`FOTO_CACHE_CONTROL`) — cada
+foto tiene un nombre único y nunca se pisa, así que no hace falta que el
+navegador la vuelva a pedir cada hora (el default de Supabase). Solo
+aplica a las fotos subidas desde este cambio. En Chrome de escritorio el
+`lazy` casi no ahorra en "Buscar" (las 10 primeras cards entran todas en
+el margen de precarga); la mejora grande pendiente serían miniaturas
+chicas generadas al subir (no implementado).
 
 ## Input de archivo con texto en inglés ("Choose Files")
 
@@ -974,6 +1017,12 @@ la app):
     `unsafe-eval`) porque el código no usa `dangerouslySetInnerHTML`, ni
     `eval`, ni scripts inline en ningún lado — confirmado con una búsqueda
     en todo `src/` antes de armar la política.
+  - `worker-src 'self' blob:` — lo necesita la conversión de fotos HEIC
+    (`heic-to` corre en un Web Worker creado desde una URL `blob:`). Sin
+    esto, el navegador cae en `script-src 'self'` y bloquea el worker:
+    **todas** las fotos de iPhone quedarían rechazadas en producción. Ver
+    "Fotos HEIC". No hace falta `'wasm-unsafe-eval'` (el build `csp` de
+    `heic-to` no usa WebAssembly real) — probado en Chromium y WebKit.
 
 **Importante para el futuro**: si se agrega algún recurso externo nuevo
 (otra fuente, otro servicio de mapas, otro backend), hay que sumarlo a la
