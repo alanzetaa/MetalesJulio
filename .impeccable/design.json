@@ -1,0 +1,729 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T15:23:06.155Z",
+  "title": "Design System: Comunidad Metales Julio",
+  "extensions": {
+    "colorMeta": {
+      "fj-bg": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Carbón",
+        "canonical": "#0E0D0C",
+        "oklch": "oklch(16.0% 0.003 67.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 67.6)",
+          "oklch(26.4% 0.003 67.6)",
+          "oklch(37.9% 0.003 67.6)",
+          "oklch(49.3% 0.003 67.6)",
+          "oklch(60.7% 0.003 67.6)",
+          "oklch(72.1% 0.003 67.6)",
+          "oklch(83.6% 0.003 67.6)",
+          "oklch(95.0% 0.003 67.6)"
+        ]
+      },
+      "fj-bg-2": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Carbón de franja",
+        "canonical": "#12100E",
+        "oklch": "oklch(17.5% 0.005 67.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 67.5)",
+          "oklch(26.4% 0.005 67.5)",
+          "oklch(37.9% 0.005 67.5)",
+          "oklch(49.3% 0.005 67.5)",
+          "oklch(60.7% 0.005 67.5)",
+          "oklch(72.1% 0.005 67.5)",
+          "oklch(83.6% 0.005 67.5)",
+          "oklch(95.0% 0.005 67.5)"
+        ]
+      },
+      "fj-panel": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Carbón de panel",
+        "canonical": "#141210",
+        "oklch": "oklch(18.4% 0.005 67.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 67.5)",
+          "oklch(26.4% 0.005 67.5)",
+          "oklch(37.9% 0.005 67.5)",
+          "oklch(49.3% 0.005 67.5)",
+          "oklch(60.7% 0.005 67.5)",
+          "oklch(72.1% 0.005 67.5)",
+          "oklch(83.6% 0.005 67.5)",
+          "oklch(95.0% 0.005 67.5)"
+        ]
+      },
+      "fj-line": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Filete de forja",
+        "canonical": "#2A2621",
+        "oklch": "oklch(27.1% 0.011 73.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 73.5)",
+          "oklch(26.4% 0.011 73.5)",
+          "oklch(37.9% 0.011 73.5)",
+          "oklch(49.3% 0.011 73.5)",
+          "oklch(60.7% 0.011 73.5)",
+          "oklch(72.1% 0.011 73.5)",
+          "oklch(83.6% 0.011 73.5)",
+          "oklch(95.0% 0.011 73.5)"
+        ]
+      },
+      "fj-text": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Humo",
+        "canonical": "#EDE6DA",
+        "oklch": "oklch(92.7% 0.018 81.3)",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 81.3)",
+          "oklch(26.4% 0.018 81.3)",
+          "oklch(37.9% 0.018 81.3)",
+          "oklch(49.3% 0.018 81.3)",
+          "oklch(60.7% 0.018 81.3)",
+          "oklch(72.1% 0.018 81.3)",
+          "oklch(83.6% 0.018 81.3)",
+          "oklch(95.0% 0.018 81.3)"
+        ]
+      },
+      "fj-muted": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Ceniza",
+        "canonical": "#B9B0A2",
+        "oklch": "oklch(76.1% 0.022 79.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.022 79.1)",
+          "oklch(26.4% 0.022 79.1)",
+          "oklch(37.9% 0.022 79.1)",
+          "oklch(49.3% 0.022 79.1)",
+          "oklch(60.7% 0.022 79.1)",
+          "oklch(72.1% 0.022 79.1)",
+          "oklch(83.6% 0.022 79.1)",
+          "oklch(95.0% 0.022 79.1)"
+        ]
+      },
+      "fj-faint": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Ceniza tenue",
+        "canonical": "#8F877B",
+        "oklch": "oklch(62.7% 0.020 78.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 78.2)",
+          "oklch(26.4% 0.020 78.2)",
+          "oklch(37.9% 0.020 78.2)",
+          "oklch(49.3% 0.020 78.2)",
+          "oklch(60.7% 0.020 78.2)",
+          "oklch(72.1% 0.020 78.2)",
+          "oklch(83.6% 0.020 78.2)",
+          "oklch(95.0% 0.020 78.2)"
+        ]
+      },
+      "fj-bronze": {
+        "role": "primary",
+        "world": "portada",
+        "displayName": "Bronce de fragua",
+        "canonical": "#C9A76E",
+        "oklch": "oklch(74.6% 0.084 79.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 79.8)",
+          "oklch(26.4% 0.055 79.8)",
+          "oklch(37.9% 0.079 79.8)",
+          "oklch(49.3% 0.084 79.8)",
+          "oklch(60.7% 0.084 79.8)",
+          "oklch(72.1% 0.084 79.8)",
+          "oklch(83.6% 0.084 79.8)",
+          "oklch(95.0% 0.046 79.8)"
+        ]
+      },
+      "fj-gold": {
+        "role": "primary",
+        "world": "portada",
+        "displayName": "Oro de colada",
+        "canonical": "#F3DDB0",
+        "oklch": "oklch(90.5% 0.063 84.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 84.9)",
+          "oklch(26.4% 0.055 84.9)",
+          "oklch(37.9% 0.063 84.9)",
+          "oklch(49.3% 0.063 84.9)",
+          "oklch(60.7% 0.063 84.9)",
+          "oklch(72.1% 0.063 84.9)",
+          "oklch(83.6% 0.063 84.9)",
+          "oklch(95.0% 0.053 84.9)"
+        ]
+      },
+      "fj-bronze-deep": {
+        "role": "primary",
+        "world": "portada",
+        "displayName": "Bronce viejo",
+        "canonical": "#8C6A3A",
+        "oklch": "oklch(54.8% 0.078 74.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.033 74.4)",
+          "oklch(26.4% 0.056 74.4)",
+          "oklch(37.9% 0.078 74.4)",
+          "oklch(49.3% 0.078 74.4)",
+          "oklch(60.7% 0.078 74.4)",
+          "oklch(72.1% 0.078 74.4)",
+          "oklch(83.6% 0.078 74.4)",
+          "oklch(95.0% 0.040 74.4)"
+        ]
+      },
+      "fj-cream": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Crema de banco",
+        "canonical": "#F1ECE3",
+        "oklch": "oklch(94.5% 0.013 82.4)",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 82.4)",
+          "oklch(26.4% 0.013 82.4)",
+          "oklch(37.9% 0.013 82.4)",
+          "oklch(49.3% 0.013 82.4)",
+          "oklch(60.7% 0.013 82.4)",
+          "oklch(72.1% 0.013 82.4)",
+          "oklch(83.6% 0.013 82.4)",
+          "oklch(95.0% 0.013 82.4)"
+        ]
+      },
+      "fj-ink": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Tinta",
+        "canonical": "#171512",
+        "oklch": "oklch(19.7% 0.007 78.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 78.2)",
+          "oklch(26.4% 0.007 78.2)",
+          "oklch(37.9% 0.007 78.2)",
+          "oklch(49.3% 0.007 78.2)",
+          "oklch(60.7% 0.007 78.2)",
+          "oklch(72.1% 0.007 78.2)",
+          "oklch(83.6% 0.007 78.2)",
+          "oklch(95.0% 0.007 78.2)"
+        ]
+      },
+      "fj-ink-muted": {
+        "role": "neutral",
+        "world": "portada",
+        "displayName": "Tinta gastada",
+        "canonical": "#4A443B",
+        "oklch": "oklch(39.0% 0.017 78.1)",
+        "tonalRamp": [
+          "oklch(15.0% 0.017 78.1)",
+          "oklch(26.4% 0.017 78.1)",
+          "oklch(37.9% 0.017 78.1)",
+          "oklch(49.3% 0.017 78.1)",
+          "oklch(60.7% 0.017 78.1)",
+          "oklch(72.1% 0.017 78.1)",
+          "oklch(83.6% 0.017 78.1)",
+          "oklch(95.0% 0.017 78.1)"
+        ]
+      },
+      "ember": {
+        "role": "secondary",
+        "world": "portada",
+        "displayName": "Brasa",
+        "canonical": "#FF8C28",
+        "oklch": "oklch(75.2% 0.172 55.2)",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 55.2)",
+          "oklch(26.4% 0.066 55.2)",
+          "oklch(37.9% 0.094 55.2)",
+          "oklch(49.3% 0.122 55.2)",
+          "oklch(60.7% 0.150 55.2)",
+          "oklch(72.1% 0.172 55.2)",
+          "oklch(83.6% 0.106 55.2)",
+          "oklch(95.0% 0.029 55.2)"
+        ]
+      },
+      "color-primary": {
+        "role": "primary",
+        "world": "app",
+        "displayName": "Negro tienda",
+        "canonical": "#040404",
+        "oklch": "oklch(10.7% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "color-accent": {
+        "role": "secondary",
+        "world": "app",
+        "displayName": "Bronce tienda",
+        "canonical": "#b3986a",
+        "oklch": "oklch(69.3% 0.070 80.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 80.5)",
+          "oklch(26.4% 0.055 80.5)",
+          "oklch(37.9% 0.070 80.5)",
+          "oklch(49.3% 0.070 80.5)",
+          "oklch(60.7% 0.070 80.5)",
+          "oklch(72.1% 0.070 80.5)",
+          "oklch(83.6% 0.070 80.5)",
+          "oklch(95.0% 0.046 80.5)"
+        ]
+      },
+      "color-text": {
+        "role": "neutral",
+        "world": "app",
+        "displayName": "Texto",
+        "canonical": "#080808",
+        "oklch": "oklch(13.4% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "color-muted": {
+        "role": "neutral",
+        "world": "app",
+        "displayName": "Gris",
+        "canonical": "#6b6b6b",
+        "oklch": "oklch(52.8% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "color-bg": {
+        "role": "neutral",
+        "world": "app",
+        "displayName": "Blanco",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "color-bg-soft": {
+        "role": "neutral",
+        "world": "app",
+        "displayName": "Blanco hueso",
+        "canonical": "#f5f4f2",
+        "oklch": "oklch(96.7% 0.003 84.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 84.6)",
+          "oklch(26.4% 0.003 84.6)",
+          "oklch(37.9% 0.003 84.6)",
+          "oklch(49.3% 0.003 84.6)",
+          "oklch(60.7% 0.003 84.6)",
+          "oklch(72.1% 0.003 84.6)",
+          "oklch(83.6% 0.003 84.6)",
+          "oklch(95.0% 0.003 84.6)"
+        ]
+      },
+      "color-border": {
+        "role": "neutral",
+        "world": "app",
+        "displayName": "Borde",
+        "canonical": "rgba(8,8,8,.1)",
+        "oklch": "oklch(13.4% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ],
+        "note": "Rampa calculada sobre el color base #080808; el token es ese color al 10% de opacidad."
+      },
+      "color-admin": {
+        "role": "tertiary",
+        "world": "app",
+        "displayName": "Amarillo admin",
+        "canonical": "#f5c451",
+        "oklch": "oklch(84.3% 0.141 85.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 85.5)",
+          "oklch(26.4% 0.055 85.5)",
+          "oklch(37.9% 0.078 85.5)",
+          "oklch(49.3% 0.101 85.5)",
+          "oklch(60.7% 0.124 85.5)",
+          "oklch(72.1% 0.141 85.5)",
+          "oklch(83.6% 0.141 85.5)",
+          "oklch(95.0% 0.054 85.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titular del hero, Oswald en mayúscula, centrado; la segunda mitad lleva el brillo dorado."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Contador de miembros con brillo dorado; cifras tabulares y colchón de 0.06em/0.12em para que el recorte no aplaste los dígitos."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Títulos de sección de la portada, Oswald en mayúscula con text-wrap: balance."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de cada paso (Montserrat 700); las preguntas frecuentes usan 17px con interlineado 1.35."
+      },
+      "body-lead": {
+        "displayName": "Bajada",
+        "purpose": "Bajada del hero, en ceniza, a 60ch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Notas, pasos y respuestas; medidas de 42 a 68ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Botones píldora; 12px en tablet y celular, 11px con 0.04em desde 600px."
+      },
+      "label-tracked": {
+        "displayName": "Rótulo espaciado",
+        "purpose": "Títulos de columna del pie, en bronce. La firma del hero abre a 0.22em y va debajo de la bajada; nunca como rótulo arriba de un título."
+      }
+    },
+    "shadows": [
+      {
+        "name": "fj-forge-glow",
+        "value": "radial-gradient(ellipse 60% 55% at 50% 100%, rgba(255,140,40,.24), rgba(14,13,12,0) 70%)",
+        "purpose": "Resplandor de fragua al pie del hero, sobre el carbón. La brasa como luz."
+      },
+      {
+        "name": "fj-count-spill",
+        "value": "radial-gradient(ellipse 50% 60% at 50% 0%, rgba(255,140,40,.10), rgba(18,16,14,0) 70%)",
+        "purpose": "La misma luz derramándose sobre la franja del contador."
+      },
+      {
+        "name": "fj-spark-halo",
+        "value": "0 0 8px 2px rgba(255,170,70,.8)",
+        "purpose": "Halo de cada chispa (#FFC774, 2–4px)."
+      },
+      {
+        "name": "fj-flare",
+        "value": "drop-shadow(0 6px 30px rgba(255,170,70,.6))",
+        "purpose": "Pico del destello único cuando el contador llega al número real (filter, no box-shadow)."
+      },
+      {
+        "name": "fj-header-glass",
+        "value": "background: rgba(14,13,12,.86); backdrop-filter: blur(10px)",
+        "purpose": "Encabezado fijo: flota por transparencia, no por sombra."
+      },
+      {
+        "name": "app-shadow",
+        "value": "0 2px 10px rgba(0,0,0,.08)",
+        "purpose": "Variable --shadow de la app: tarjetas y paneles."
+      },
+      {
+        "name": "app-card-hover",
+        "value": "0 10px 26px rgba(0,0,0,.13)",
+        "purpose": "Tarjeta de la app al pasar el mouse, junto con translateY(-4px)."
+      },
+      {
+        "name": "app-modal-scrim",
+        "value": "rgba(4,4,4,.55)",
+        "purpose": "Capa detrás de los modales de la app, también sobre la portada."
+      }
+    ],
+    "gradients": [
+      {
+        "name": "fj-shine",
+        "value": "linear-gradient(100deg, #9C7A45 20%, #F3DDB0 40%, #C9A76E 55%, #9C7A45 75%)",
+        "purpose": "Brillo dorado recortado al texto (background-size 200% 100%). Solo en la segunda línea del titular y en el número del contador; su tope oscuro da 4,9:1 sobre carbón, solo tamaño display."
+      },
+      {
+        "name": "fj-horizon",
+        "value": "linear-gradient(90deg, transparent, #FFB35C, transparent)",
+        "purpose": "Filo del horizonte: línea de 2px en el borde inferior del hero."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fj-ease",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Curva única de la portada: entrada del hero, desplazamiento de botones, giro del + y destello."
+      },
+      {
+        "name": "fj-rise",
+        "value": "translateY(16px) → none, .9s fj-ease, fill both; escalonado .08s (titular, bajada, firma)",
+        "purpose": "Entrada del hero. Arranca visible: solo se desplaza, nunca desde opacidad cero."
+      },
+      {
+        "name": "fj-spark",
+        "value": "3.3–4.4s ease-out infinite; sube 440px con deriva de −24 a 26px, escala a .2; opacidad 0 → 1 → .55 → 1 → .7 → 0; demoras de 0 a 3.4s",
+        "purpose": "Chispas ambientales desde el resplandor (doce, entre el 39% y el 61% del ancho)."
+      },
+      {
+        "name": "fj-glow",
+        "value": "opacidad .5 ↔ .95, 3s ease-in-out infinite",
+        "purpose": "Respiración del filo del horizonte."
+      },
+      {
+        "name": "fj-shine",
+        "value": "background-position −200% → 200%, 6s linear infinite",
+        "purpose": "Brillo dorado que recorre el titular y el contador."
+      },
+      {
+        "name": "fj-flare",
+        "value": "drop-shadow de 0 a 0 6px 30px rgba(255,170,70,.6) (30%) y de vuelta a 0, 1.6s fj-ease, una sola vez",
+        "purpose": "Destello al terminar la cuenta del contador."
+      },
+      {
+        "name": "fj-count-up",
+        "value": "2200ms, desaceleración exponencial 1 − 2^(−10p), arranca con IntersectionObserver al 10% visible",
+        "purpose": "Cuenta del contador de 0 al número real (useCountUp)."
+      },
+      {
+        "name": "fj-state",
+        "value": ".2s en color, fondo, borde y transform; .25s en borde e ícono de las preguntas",
+        "purpose": "Transiciones de estado de la portada."
+      },
+      {
+        "name": "fj-reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Sin chispas, brillo, horizonte, entrada, destello ni transiciones de botones y preguntas; la cuenta muestra el número final."
+      },
+      {
+        "name": "app-state",
+        "value": "opacidad .2s, transform .1s (scale .97 al apretar); tarjetas .18s ease",
+        "purpose": "Transiciones de la app (global.css)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "nav-collapse",
+        "value": "1100px",
+        "purpose": "max-width: la navegación pasa al botón de menú."
+      },
+      {
+        "name": "short-desktop",
+        "value": "(min-width: 861px) and (max-height: 820px)",
+        "purpose": "notebooks de pantalla baja: hero 48/64px, titular hasta 9.5vh y número del contador hasta 27vh para que el contador entre entero en la primera pantalla."
+      },
+      {
+        "name": "stack",
+        "value": "860px",
+        "purpose": "max-width: se apilan contador y pasos; costados a 20px."
+      },
+      {
+        "name": "compact",
+        "value": "600px",
+        "purpose": "max-width: sin subtítulo de marca ni la palabra 'gratis'; logo de 24px."
+      },
+      {
+        "name": "brand-two-lines",
+        "value": "470px",
+        "purpose": "max-width: el nombre pasa a dos renglones (METALES / JULIO)."
+      },
+      {
+        "name": "logo-only",
+        "value": "374px",
+        "purpose": "max-width: queda solo el logo."
+      },
+      {
+        "name": "signature-wrap",
+        "value": "360px",
+        "purpose": "max-width: la firma pierde los filetes y puede partirse."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón sólido (Sumate gratis)",
+      "kind": "button",
+      "refersTo": "fj-button-solid",
+      "description": "Acción principal de la portada; existe una sola vez, en el encabezado fijo.",
+      "html": "<div class=\"ds-fj-solid-stage\"><button class=\"ds-fj-btn-solid\" type=\"button\">Sumate gratis</button></div>",
+      "css": ".ds-fj-solid-stage{display:inline-flex;padding:24px;background:var(--fj-bg,#0E0D0C);} .ds-fj-btn-solid{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border:1.5px solid var(--fj-bronze,#C9A76E);border-radius:999px;background:var(--fj-bronze,#C9A76E);color:var(--fj-bg,#0E0D0C);font-family:\"Montserrat\",Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,transform .2s cubic-bezier(.16,1,.3,1);} .ds-fj-btn-solid:hover{background:var(--fj-gold,#F3DDB0);border-color:var(--fj-gold,#F3DDB0);} .ds-fj-btn-solid:active{transform:translateY(1px);} .ds-fj-btn-solid:focus-visible{outline:2px solid var(--fj-gold,#F3DDB0);outline-offset:3px;} @media (prefers-reduced-motion:reduce){.ds-fj-btn-solid{transition:none;}}"
+    },
+    {
+      "name": "Botón fantasma (Ingresar)",
+      "kind": "button",
+      "refersTo": "fj-button-ghost",
+      "description": "Ingreso de miembros; siempre visible en el encabezado, también en el celular.",
+      "html": "<div class=\"ds-fj-ghost-stage\"><button class=\"ds-fj-btn-ghost\" type=\"button\">Ingresar</button></div>",
+      "css": ".ds-fj-ghost-stage{display:inline-flex;padding:24px;background:var(--fj-bg,#0E0D0C);} .ds-fj-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border:1.5px solid var(--fj-bronze,#C9A76E);border-radius:999px;background:transparent;color:var(--fj-gold,#F3DDB0);font-family:\"Montserrat\",Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,transform .2s cubic-bezier(.16,1,.3,1);} .ds-fj-btn-ghost:hover{background:rgba(201,167,110,.14);} .ds-fj-btn-ghost:active{transform:translateY(1px);} .ds-fj-btn-ghost:focus-visible{outline:2px solid var(--fj-gold,#F3DDB0);outline-offset:3px;} @media (prefers-reduced-motion:reduce){.ds-fj-btn-ghost{transition:none;}}"
+    },
+    {
+      "name": "Encabezado fijo",
+      "kind": "nav",
+      "refersTo": "fj-header",
+      "description": "Marca, menú y las dos únicas acciones de la portada. El logo real (PNG) va a la izquierda del nombre y no se dibuja en el snippet.",
+      "html": "<div class=\"ds-fj-header-stage\"><header class=\"ds-fj-header\"><div class=\"ds-fj-header-row\"><a class=\"ds-fj-brand\" href=\"#\"><span class=\"ds-fj-brand-text\"><strong>METALES JULIO</strong><span>Comunidad de oficios</span></span></a><nav class=\"ds-fj-nav\" aria-label=\"Principal\"><a href=\"#\">Cómo funciona</a><a href=\"#\">Preguntas frecuentes</a><a href=\"#\">Tienda oficial<svg class=\"ds-fj-nav-icon\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 16 16 8M9 8h7v7\"/></svg></a></nav><div class=\"ds-fj-header-actions\"><button class=\"ds-fj-hbtn ds-fj-hbtn-ghost\" type=\"button\">Ingresar</button><button class=\"ds-fj-hbtn ds-fj-hbtn-solid\" type=\"button\">Sumate gratis</button></div></div></header></div>",
+      "css": ".ds-fj-header-stage{background:var(--fj-bg,#0E0D0C);} .ds-fj-header{background:rgba(14,13,12,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--fj-line,#2A2621);color:var(--fj-text,#EDE6DA);font-family:\"Montserrat\",Arial,sans-serif;} .ds-fj-header-row{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;} .ds-fj-brand{display:flex;align-items:center;gap:12px;color:var(--fj-text,#EDE6DA);text-decoration:none;} .ds-fj-brand-text{display:flex;flex-direction:column;line-height:1.1;} .ds-fj-brand-text strong{font-size:15px;font-weight:800;letter-spacing:.02em;white-space:nowrap;} .ds-fj-brand-text span{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fj-bronze,#C9A76E);white-space:nowrap;} .ds-fj-nav{display:flex;gap:28px;font-size:14px;font-weight:600;} .ds-fj-nav a{display:inline-flex;align-items:center;gap:6px;padding:12px 0;color:var(--fj-text,#EDE6DA);text-decoration:none;white-space:nowrap;transition:color .2s;} .ds-fj-nav a:hover{color:var(--fj-gold,#F3DDB0);} .ds-fj-nav a:focus-visible,.ds-fj-brand:focus-visible{outline:2px solid var(--fj-gold,#F3DDB0);outline-offset:3px;} .ds-fj-nav-icon{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;} .ds-fj-header-actions{display:flex;align-items:center;gap:8px;} .ds-fj-hbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border:1.5px solid var(--fj-bronze,#C9A76E);border-radius:999px;font-family:inherit;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s;} .ds-fj-hbtn-ghost{background:transparent;color:var(--fj-gold,#F3DDB0);} .ds-fj-hbtn-ghost:hover{background:rgba(201,167,110,.14);} .ds-fj-hbtn-solid{background:var(--fj-bronze,#C9A76E);color:var(--fj-bg,#0E0D0C);} .ds-fj-hbtn-solid:hover{background:var(--fj-gold,#F3DDB0);border-color:var(--fj-gold,#F3DDB0);} .ds-fj-hbtn:focus-visible{outline:2px solid var(--fj-gold,#F3DDB0);outline-offset:3px;}"
+    },
+    {
+      "name": "Boca de fragua (hero)",
+      "kind": "custom",
+      "refersTo": "fj-hero",
+      "description": "Resplandor de brasa abajo, filo del horizonte que respira, chispas y el titular con brillo dorado; bajada y firma debajo. La entrada arranca visible.",
+      "html": "<section class=\"ds-fj-hero\"><div class=\"ds-fj-hero-glow\" aria-hidden=\"true\"></div><div class=\"ds-fj-hero-sparks\" aria-hidden=\"true\"><span></span><span></span><span></span><span></span><span></span><span></span></div><div class=\"ds-fj-hero-inner\"><h1 class=\"ds-fj-hero-title\">El punto de encuentro de los <br><span class=\"ds-fj-hero-shine\">artesanos y oficios del metal</span></h1><p class=\"ds-fj-hero-lead\">Joyeros, plateros, torneros, herreros, soldadores y todos los oficios del metal muestran sus trabajos. Quien los necesita los encuentra y les escribe directo.</p><p class=\"ds-fj-hero-signature\">Un proyecto de Metales Julio</p></div></section>",
+      "css": ".ds-fj-hero{position:relative;overflow:hidden;padding:72px 24px 96px;text-align:center;color:var(--fj-text,#EDE6DA);font-family:\"Montserrat\",Arial,sans-serif;background:radial-gradient(ellipse 60% 55% at 50% 100%,rgba(255,140,40,.24),rgba(14,13,12,0) 70%),var(--fj-bg,#0E0D0C);} .ds-fj-hero-glow{position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#FFB35C,transparent);animation:ds-fj-glow 3s ease-in-out infinite;} .ds-fj-hero-sparks{position:absolute;inset:0;pointer-events:none;} .ds-fj-hero-sparks span{position:absolute;bottom:0;width:3px;height:3px;border-radius:50%;opacity:0;background:#FFC774;box-shadow:0 0 8px 2px rgba(255,170,70,.8);animation:ds-fj-spark 3.6s ease-out infinite;} .ds-fj-hero-sparks span:nth-child(1){left:44%;--ds-dx:-10px;} .ds-fj-hero-sparks span:nth-child(2){left:48%;width:4px;height:4px;animation-delay:.7s;animation-duration:3.4s;--ds-dx:-6px;} .ds-fj-hero-sparks span:nth-child(3){left:51%;animation-delay:1.3s;animation-duration:3.7s;--ds-dx:8px;} .ds-fj-hero-sparks span:nth-child(4){left:55%;width:4px;height:4px;animation-delay:2.1s;animation-duration:4s;--ds-dx:12px;} .ds-fj-hero-sparks span:nth-child(5){left:39%;width:2px;height:2px;animation-delay:2.4s;animation-duration:4.3s;--ds-dx:-24px;} .ds-fj-hero-sparks span:nth-child(6){left:61%;width:2px;height:2px;animation-delay:.9s;animation-duration:3.8s;--ds-dx:26px;} .ds-fj-hero-inner{position:relative;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:24px;} .ds-fj-hero-title{margin:0;font-family:\"Oswald\",\"Arial Narrow\",sans-serif;font-weight:700;font-size:clamp(36px,5.2vw,76px);line-height:1.02;letter-spacing:.005em;text-transform:uppercase;text-wrap:balance;animation:ds-fj-rise .9s cubic-bezier(.16,1,.3,1) both;} .ds-fj-hero-shine{background:linear-gradient(100deg,#9C7A45 20%,#F3DDB0 40%,#C9A76E 55%,#9C7A45 75%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ds-fj-shine 6s linear infinite;} .ds-fj-hero-lead{margin:0;max-width:60ch;font-size:clamp(16px,1.3vw,19px);line-height:1.6;color:var(--fj-muted,#B9B0A2);text-wrap:pretty;animation:ds-fj-rise .9s cubic-bezier(.16,1,.3,1) .08s both;} .ds-fj-hero-signature{display:flex;align-items:center;gap:14px;margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--fj-bronze,#C9A76E);animation:ds-fj-rise .9s cubic-bezier(.16,1,.3,1) .16s both;} .ds-fj-hero-signature::before,.ds-fj-hero-signature::after{content:\"\";width:28px;height:1px;background:currentColor;opacity:.55;} @keyframes ds-fj-rise{from{transform:translateY(16px)}to{transform:none}} @keyframes ds-fj-shine{0%{background-position:-200% 0}100%{background-position:200% 0}} @keyframes ds-fj-glow{0%,100%{opacity:.5}50%{opacity:.95}} @keyframes ds-fj-spark{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:1}35%{opacity:.55}50%{opacity:1}70%{opacity:.7}100%{transform:translate(var(--ds-dx,0),-440px) scale(.2);opacity:0}} @media (prefers-reduced-motion:reduce){.ds-fj-hero-glow,.ds-fj-hero-title,.ds-fj-hero-lead,.ds-fj-hero-signature,.ds-fj-hero-shine{animation:none!important;}.ds-fj-hero-sparks{display:none;}}"
+    },
+    {
+      "name": "Contador de miembros",
+      "kind": "custom",
+      "refersTo": "fj-count-band",
+      "description": "El protagonista. En el snippet, 266: el total real al 29/11/2026; en la portada viene siempre de contar_miembros(), con cuenta animada y destello al llegar.",
+      "html": "<section class=\"ds-fj-count\" aria-label=\"La comunidad hoy\"><div class=\"ds-fj-count-inner\"><strong class=\"ds-fj-count-num\">266</strong><div class=\"ds-fj-count-text\"><p class=\"ds-fj-count-label\">personas ya forman parte de la comunidad</p><p class=\"ds-fj-count-note\">Artesanos y gente que busca un trabajo en metal, cada uno registrado con su DNI. Se escriben por mensaje directo, sin intermediarios.</p></div></div></section>",
+      "css": ".ds-fj-count{position:relative;padding:48px 24px 88px;color:var(--fj-text,#EDE6DA);font-family:\"Montserrat\",Arial,sans-serif;background:radial-gradient(ellipse 50% 60% at 50% 0%,rgba(255,140,40,.10),rgba(18,16,14,0) 70%),var(--fj-bg-2,#12100E);border-top:1px solid var(--fj-line,#2A2621);border-bottom:1px solid var(--fj-line,#2A2621);} .ds-fj-count-inner{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px 64px;} .ds-fj-count-num{font-family:\"Oswald\",\"Arial Narrow\",sans-serif;font-weight:700;font-size:clamp(112px,16vw,232px);line-height:.86;letter-spacing:-.02em;font-variant-numeric:tabular-nums;min-width:3ch;text-align:center;padding:.06em 0 .12em;margin:-.06em 0 -.12em;background:linear-gradient(100deg,#9C7A45 20%,#F3DDB0 40%,#C9A76E 55%,#9C7A45 75%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ds-fj-count-shine 6s linear infinite,ds-fj-count-flare 1.6s cubic-bezier(.16,1,.3,1) 1;} .ds-fj-count-text{display:flex;flex-direction:column;gap:18px;max-width:540px;} .ds-fj-count-label{margin:0;font-family:\"Oswald\",\"Arial Narrow\",sans-serif;font-weight:600;font-size:clamp(30px,3.4vw,46px);line-height:1.06;text-transform:uppercase;text-wrap:balance;} .ds-fj-count-note{margin:0;font-size:16px;line-height:1.6;color:var(--fj-muted,#B9B0A2);} @keyframes ds-fj-count-shine{0%{background-position:-200% 0}100%{background-position:200% 0}} @keyframes ds-fj-count-flare{0%{filter:drop-shadow(0 0 0 rgba(255,170,70,0))}30%{filter:drop-shadow(0 6px 30px rgba(255,170,70,.6))}100%{filter:drop-shadow(0 0 0 rgba(255,170,70,0))}} @media (prefers-reduced-motion:reduce){.ds-fj-count-num{animation:none!important;}}"
+    },
+    {
+      "name": "Paso sobre crema",
+      "kind": "card",
+      "refersTo": "fj-step",
+      "description": "Banda de banco de taller: sin caja, filete de tinta de 3px arriba, número en bronce viejo.",
+      "html": "<div class=\"ds-fj-bench\"><ol class=\"ds-fj-steps\"><li class=\"ds-fj-step\"><span class=\"ds-fj-step-num\" aria-hidden=\"true\">01</span><h3>Te registrás</h3><p>Creás tu cuenta con Google o con email y completás tu perfil: nombre, DNI y contacto.</p></li></ol></div>",
+      "css": ".ds-fj-bench{padding:40px 24px;background:var(--fj-cream,#F1ECE3);color:var(--fj-ink,#171512);font-family:\"Montserrat\",Arial,sans-serif;} .ds-fj-steps{margin:0;padding:0;list-style:none;max-width:360px;} .ds-fj-step{display:flex;flex-direction:column;gap:14px;padding-top:24px;border-top:3px solid var(--fj-ink,#171512);} .ds-fj-step-num{font-family:\"Oswald\",\"Arial Narrow\",sans-serif;font-weight:600;font-size:64px;line-height:1;color:var(--fj-bronze-deep,#8C6A3A);} .ds-fj-step h3{margin:0;font-size:22px;font-weight:700;line-height:1.25;} .ds-fj-step p{margin:0;max-width:42ch;line-height:1.6;color:var(--fj-ink-muted,#4A443B);}"
+    },
+    {
+      "name": "Pregunta frecuente",
+      "kind": "card",
+      "refersTo": "fj-faq-item",
+      "description": "details nativo sobre carbón de panel; borde bronce al 50% con hover o abierto, el + gira 45°.",
+      "html": "<div class=\"ds-fj-faq-stage\"><details class=\"ds-fj-qa\" open><summary>¿Sumarse tiene costo?<svg class=\"ds-fj-qa-icon\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></summary><p>No. Registrarte y publicar tus trabajos es gratis.</p></details></div>",
+      "css": ".ds-fj-faq-stage{padding:24px;background:var(--fj-bg,#0E0D0C);font-family:\"Montserrat\",Arial,sans-serif;} .ds-fj-qa{border:1px solid var(--fj-line,#2A2621);border-radius:14px;background:var(--fj-panel,#141210);color:var(--fj-text,#EDE6DA);transition:border-color .25s;} .ds-fj-qa:hover,.ds-fj-qa[open]{border-color:rgba(201,167,110,.5);} .ds-fj-qa summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;cursor:pointer;list-style:none;font-size:17px;font-weight:700;line-height:1.35;} .ds-fj-qa summary::-webkit-details-marker{display:none;} .ds-fj-qa summary:focus-visible{outline:2px solid var(--fj-gold,#F3DDB0);outline-offset:3px;} .ds-fj-qa-icon{flex:none;color:var(--fj-bronze,#C9A76E);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s cubic-bezier(.16,1,.3,1);} .ds-fj-qa[open] .ds-fj-qa-icon{transform:rotate(45deg);} .ds-fj-qa p{margin:0;padding:0 26px 22px;max-width:68ch;line-height:1.6;color:var(--fj-muted,#B9B0A2);} @media (prefers-reduced-motion:reduce){.ds-fj-qa,.ds-fj-qa-icon{transition:none;}}"
+    },
+    {
+      "name": "Botón oscuro (app)",
+      "kind": "button",
+      "refersTo": "app-button-dark",
+      "description": "Acción principal de la app y de sus modales, que también se abren sobre la portada. El foco es el del navegador: la app no define uno propio para botones.",
+      "html": "<button class=\"ds-app-btn-dark\" type=\"button\">Continuar con Google</button>",
+      "css": ".ds-app-btn-dark{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border:0;border-radius:40px;background:var(--color-primary,#040404);color:#fff;font-family:\"Montserrat\",Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;transition:opacity .2s,transform .1s;} .ds-app-btn-dark:hover{opacity:.85;} .ds-app-btn-dark:active{transform:scale(.97);} .ds-app-btn-dark:disabled{opacity:.5;cursor:not-allowed;}"
+    },
+    {
+      "name": "Campo de texto (app)",
+      "kind": "input",
+      "refersTo": "app-input",
+      "description": "Campo de la app con rótulo arriba; es el que usan los modales de ingreso y registro.",
+      "html": "<div class=\"ds-app-field\"><label for=\"ds-app-email\">Email</label><input id=\"ds-app-email\" type=\"email\"></div>",
+      "css": ".ds-app-field{display:flex;flex-direction:column;max-width:360px;font-family:\"Montserrat\",Arial,sans-serif;} .ds-app-field label{display:block;margin-bottom:6px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--color-muted,#6b6b6b);} .ds-app-field input{box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid rgba(8,8,8,.2);border-radius:var(--radius,10px);background:#fff;color:var(--color-text,#080808);font-family:inherit;font-size:14px;} .ds-app-field input:focus{outline:2px solid var(--color-accent,#b3986a);outline-offset:1px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La boca de la fragua",
+    "overview": "La portada pública es la boca de una fragua vista de frente: carbón cálido, una brasa que respira abajo del titular, chispas que suben y un número real que crece hasta encenderse. El calor no se pinta, se ilumina: la brasa es luz que sale de abajo, nunca un color de relleno. Sobre esa luz el texto habla con dos voces: Oswald en mayúscula para lo que se proclama, Montserrat para lo que se lee. El metal es bronce y oro: las acciones, la firma y el brillo que recorre el titular y el contador.\n\nLa densidad es baja y teatral en la mitad oscura (un titular, una bajada, una firma, un número) y se vuelve de taller en la banda crema, donde los pasos se apoyan como piezas sobre un banco, con un filete de tinta arriba en lugar de una caja. Esta dirección rechaza la portada clara de comunidad con íconos en tarjetas. Las formas son pocas: píldoras para las acciones, filetes de 1px para separar, esquinas suaves solo en los paneles de preguntas. El movimiento es ambiental (chispas, horizonte, brillo) con un solo gesto narrativo: la cuenta del contador, que frena al llegar al número real y destella una vez. La entrada, los botones, el giro del \"+\" y el destello usan la curva `cubic-bezier(.16,1,.3,1)`, y todo lo que se mueve se apaga con `prefers-reduced-motion`.\n\nEste sistema rige solo la portada: todo cuelga de la clase `.fj`. Adentro, la app (buscador, publicaciones, guardados, mensajes, perfil, HQ Metales) sigue con su sistema claro heredado de la tienda, en `global.css`, y la portada no lo comparte a propósito. Los dos mundos tienen en común Montserrat, la familia del bronce, los botones píldora y el logo real (`web/src/assets/logo-icon.png`) con la marca en dos renglones, \"METALES JULIO\" sobre \"Comunidad de oficios\". Todo lo demás de la fragua (Oswald, carbón, oro, crema, brasa, chispas, brillo, contador) es exclusivo de la portada. La dirección \"Forja\" salió de una propuesta de Alan hecha en Claude Design; lo que manda es lo construido.",
+    "keyCharacteristics": [
+      "Carbón cálido de base, no negro neutro, con escalones tonales y filetes en lugar de sombras.",
+      "Bronce y oro como metal: acciones, firma, enlaces y el brillo del titular y del contador.",
+      "Brasa naranja solo como luz: resplandores radiales, filo del horizonte, chispas y destello.",
+      "Oswald en mayúscula para titulares y números; Montserrat para todo lo que se lee.",
+      "Una sola banda clara, crema, como banco de taller, con tinta oscura encima.",
+      "Ingresar y Sumate gratis existen una sola vez, en el encabezado fijo.",
+      "Movimiento ambiental más una cuenta que llega al número real; nada de contenido aparece desde invisible."
+    ],
+    "rules": [
+      {
+        "name": "The Brasa Rule",
+        "body": "La brasa es luz, no pintura. El naranja vive solo en resplandores radiales, el filo del horizonte, las chispas y el destello del contador; nunca es el color plano de un botón, un texto, un ícono o una superficie.",
+        "section": "colors"
+      },
+      {
+        "name": "The Banco de Taller Rule",
+        "body": "El crema es el único claro de la portada y va como banda de ancho completo con tinta encima. Sobre crema el bronce claro desaparece (1,9:1): ahí va el bronce viejo, y solo en tamaño display.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dos Bronces Rule",
+        "body": "El bronce de la portada (#C9A76E) es más claro y más cálido que el de la tienda (#b3986a). Son parientes, no intercambiables: cada uno se queda en su mundo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Oswald Mayúscula Rule",
+        "body": "Oswald va siempre en mayúscula y solo en titulares, el contador y los números de paso. Todo lo que se lee de corrido, incluidos títulos de paso y preguntas, va en Montserrat. La app no usa Oswald.",
+        "section": "typography"
+      },
+      {
+        "name": "The Firma Rule",
+        "body": "No hay rótulos chicos arriba de los títulos. La única línea chica en mayúscula espaciada del hero es la firma \"Un proyecto de Metales Julio\": va debajo de la bajada, entre dos filetes cortos (28px, 18px en celular), una sola vez.",
+        "section": "typography"
+      },
+      {
+        "name": "The Un Solo Llamado Rule",
+        "body": "Ingresar y Sumate gratis existen una sola vez, en el encabezado fijo que acompaña todo el scroll. No se repiten en el hero, en el contador ni al final de la página.",
+        "section": "layout"
+      },
+      {
+        "name": "The Puerta Rule",
+        "body": "La portada no muestra contenido de la comunidad: ni trabajos, ni tarjetas de publicaciones, ni rubros, ni carruseles. El único dato a la vista es el total de miembros (ver PRODUCT.md).",
+        "section": "layout"
+      },
+      {
+        "name": "The Luz, No Sombra Rule",
+        "body": "En la portada nada se levanta con sombra. Lo único que proyecta algo es la luz (resplandor, chispas, destello), siempre en tono de brasa; si algo necesita separarse, sube un escalón de carbón o lleva filete.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Píldora Rule",
+        "body": "Toda acción con texto es una píldora, en los dos mundos. Las esquinas suaves quedan para contenedores, y el cuadrado redondeado, solo para el botón de ícono.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Número Real Rule",
+        "body": "El contador muestra el número real, entero, o una invitación. Nunca una cifra de ejemplo, redondeada, ni un \"0\" quieto a la vista.",
+        "section": "components"
+      },
+      {
+        "name": "The Arranque Visible Rule",
+        "body": "Ningún contenido de la portada aparece desde invisible: lo que entra animado ya está en pantalla desde el primer cuadro y solo se desplaza. Las chispas son luz y sí se encienden y se apagan. Con `prefers-reduced-motion` se apagan chispas, brillo, horizonte y entrada, y la cuenta salta al número final.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** colgar toda regla de la portada de `.fj` (clases `fj-*`) y dejar `global.css` para la app; los selectores de elemento de la app (`header`, `footer`) se pisan con `.fj .fj-header` y `.fj .fj-footer`.",
+      "**Do** usar el carbón (#0E0D0C) de base y subir de a un escalón (#12100E, #141210) para separar, siempre con filete de 1px (#2A2621).",
+      "**Do** reservar el bronce (#C9A76E) para acciones, firma, rótulos y enlaces del pie, y el oro (#F3DDB0) para hover, foco y el texto del botón fantasma.",
+      "**Do** escribir los titulares en Oswald 700 mayúscula con `text-wrap: balance`, y todo lo que se lee de corrido en Montserrat con interlineado 1.6 y medidas de 42 a 68ch.",
+      "**Do** mantener Ingresar visible en el encabezado también en el celular; si falta lugar, primero caen el subtítulo de la marca y la palabra \"gratis\", después el nombre pasa a dos renglones y, por último, queda solo el logo.",
+      "**Do** usar íconos SVG en línea de trazo 1.8 con puntas redondeadas y color heredado, `aria-hidden` cuando son decorativos.",
+      "**Do** devolverle `color: var(--color-text)` a cualquier componente claro de la app que se dibuje dentro de `.fj` (hoy, los modales).",
+      "**Do** apagar con `prefers-reduced-motion` todo lo ambiental (chispas, brillo, horizonte, entrada) y mostrar el número final del contador sin cuenta.",
+      "**Do** darle el anillo de foco oro (2px, separado 3px) a todo lo enfocable de encabezado, contenido y pie."
+    ],
+    "donts": [
+      "**Don't** usar la brasa (#FF8C28 y sus tonos) como color plano de botones, textos, íconos o superficies: solo como resplandor.",
+      "**Don't** poner carruseles de trabajos, tarjetas de publicaciones, rubros ni ningún otro contenido de la comunidad en la portada; el único dato es el contador.",
+      "**Don't** repetir Ingresar o Sumate en el hero ni al final de la página: ya están arriba, en el encabezado fijo.",
+      "**Don't** poner rótulos chicos en mayúscula espaciada arriba de los títulos (eyebrows, kickers); la firma va debajo de la bajada.",
+      "**Don't** usar sellos, tildes ni insignias de \"verificado\", ni la frase \"identidad verificada\": los miembros se registran con su DNI, que no se verifica contra registros oficiales (PRODUCT.md).",
+      "**Don't** explicar la comunidad con grillas de tarjetas con íconos; los pasos van como columnas con filete arriba.",
+      "**Don't** elevar con sombras en la portada; si algo necesita separarse, sube un escalón de carbón o lleva filete.",
+      "**Don't** usar bronce claro u oro sobre crema (1,9:1 o menos), ni el bronce de la tienda como texto chico sobre blanco (2,8:1); sobre crema va el bronce viejo, solo en tamaño display.",
+      "**Don't** hacer entrar textos, botones ni bloques desde opacidad cero: el hero arranca visible y solo se desplaza.",
+      "**Don't** mezclar los mundos: ni Oswald, carbón o brasa en la app, ni los tokens claros de `global.css` en la portada.",
+      "**Don't** reemplazar el logo real (`web/src/assets/logo-icon.png`) por isotipos dibujados."
+    ]
+  }
+}

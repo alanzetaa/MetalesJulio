@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-11-29T15:26:35.838Z",
+        "reason": "Fuente de marca de la tienda oficial Metales Julio (CLAUDE.md, Identidad visual; PRODUCT.md, Brand Commitments) y tipografía del diseño Forja de Alan"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "web/src/styles/landing.css"
+        ],
+        "createdAt": "2026-11-29T15:26:35.974Z",
+        "reason": "Brillo dorado .fj-shine del diseño Forja que armó Alan en Claude Design (dirección fijada por él); el revisor final lo dio por fijado por el brief"
+      }
+    ]
+  }
+}

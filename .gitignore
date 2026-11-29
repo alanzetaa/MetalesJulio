@@ -8,6 +8,11 @@
 # correr los tests.
 node_modules/
 
+# Caché local del detector de diseño (Impeccable): guarda ids de sesión y
+# rutas de la compu de quien lo corrió. Lo que sí se versiona de .impeccable/
+# es config.json y design.json.
+.impeccable/hook.cache.json
+
 # Basura que agregan los sistemas operativos al navegar carpetas
 .DS_Store
 Thumbs.db

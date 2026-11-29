@@ -1,152 +1,307 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import logoIcon from "../assets/logo-icon.png";
 import { useMemberCount } from "../hooks/useMemberCount";
+import { useCountUp } from "../hooks/useCountUp";
 import { LoginModal } from "../components/auth/LoginModal";
 import { RegisterModal } from "../components/auth/RegisterModal";
 import { ForgotPasswordModal } from "../components/auth/ForgotPasswordModal";
 import { TerminosModal } from "../components/perfil/TerminosModal";
+import "../styles/landing.css";
 
-function memberCountText(n: number | null | undefined): string {
-  if (n == null) return "Cargando comunidad…";
-  return n === 1 ? "1 persona ya forma parte de la comunidad" : `${n} personas ya forman parte de la comunidad`;
+// Portada pública "Forja" (diseño de Alan en Claude Design, ver DESIGN.md).
+// Sin registrarse solo se ve esto: el total de miembros y nada más de la
+// comunidad (ni trabajos, ni rubros) — ver PRODUCT.md / reglas de CLAUDE.md.
+
+const TIENDA_URL = "https://www.tiendametalesjulio.com.ar/";
+
+// Chispas que suben desde el resplandor del hero: posición, demora, duración y
+// deriva lateral distintas para que no se lea como un patrón repetido.
+const CHISPAS = [
+  { left: 41, delay: 3.1, dur: 3.9, dx: -18, size: 3 },
+  { left: 44, delay: 0, dur: 3.6, dx: -10, size: 3 },
+  { left: 46, delay: 2.8, dur: 4.2, dx: 14, size: 2 },
+  { left: 48, delay: 0.7, dur: 3.4, dx: -6, size: 4 },
+  { left: 50, delay: 1.9, dur: 4.4, dx: 22, size: 2 },
+  { left: 51, delay: 1.3, dur: 3.7, dx: 8, size: 3 },
+  { left: 53, delay: 0.4, dur: 3.3, dx: -16, size: 3 },
+  { left: 55, delay: 2.1, dur: 4.0, dx: 12, size: 4 },
+  { left: 57, delay: 3.4, dur: 3.5, dx: -8, size: 2 },
+  { left: 58, delay: 1.8, dur: 4.1, dx: 18, size: 3 },
+  { left: 39, delay: 2.4, dur: 4.3, dx: -24, size: 2 },
+  { left: 61, delay: 0.9, dur: 3.8, dx: 26, size: 2 },
+];
+
+const PASOS = [
+  {
+    titulo: "Te registrás",
+    texto: "Creás tu cuenta con Google o con email y completás tu perfil: nombre, DNI y contacto.",
+  },
+  {
+    titulo: "Publicás lo que ofrecés o buscás",
+    texto: "Subís tus trabajos con fotos, rubro y descripción. También podés publicar lo que estás buscando.",
+  },
+  {
+    titulo: "La comunidad te encuentra",
+    texto: "Te buscan por rubro, guardan tus trabajos y te escriben por mensaje directo.",
+  },
+];
+
+const PREGUNTAS = [
+  {
+    pregunta: "¿Sumarse tiene costo?",
+    respuesta: "No. Registrarte y publicar tus trabajos es gratis.",
+  },
+  {
+    pregunta: "¿Quién ve mi DNI y mi CUIT?",
+    respuesta: "Nunca se muestran a otros usuarios: se piden solo para registrarte.",
+  },
+  {
+    pregunta: "¿Por qué hay que registrarse para ver los trabajos?",
+    respuesta: "Para que la comunidad sea un espacio de confianza: cada persona que entra se registra con su DNI.",
+  },
+  {
+    pregunta: "¿Qué oficios pueden participar?",
+    respuesta:
+      "Todos los oficios del metal: joyería, herrería artística, soldadura, torno y mecanizado, carpintería metálica, escultura, rejas y portones, restauración de piezas, afilado y más.",
+  },
+];
+
+function textoMiembros(n: number): string {
+  return n === 1 ? "persona ya forma parte de la comunidad" : "personas ya forman parte de la comunidad";
+}
+
+function IconoExterno() {
+  return (
+    <svg className="fj-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 16 16 8M9 8h7v7" />
+    </svg>
+  );
+}
+
+function IconoMas() {
+  return (
+    <svg className="fj-icon fj-qa-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function IconoCandado() {
+  return (
+    <svg className="fj-icon fj-privacy-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+function IconoMenu({ abierto }: { abierto: boolean }) {
+  return (
+    <svg className="fj-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      {abierto ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+    </svg>
+  );
 }
 
 export function PublicLandingPage() {
   const { data: memberCount } = useMemberCount();
+  const contador = useCountUp<HTMLDivElement>(memberCount);
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [terminosOpen, setTerminosOpen] = useState(false);
 
+  const abrirRegistro = () => setRegisterOpen(true);
+  const abrirLogin = () => setLoginOpen(true);
+  const cerrarMenu = () => setMenuOpen(false);
+
+  // undefined = todavía cargando; null = no se pudo leer el número.
+  const sinNumero = memberCount === null;
+  const numeroVisible = contador.value == null ? "—" : contador.value.toLocaleString("es-AR");
+
   return (
-    <div id="publicView">
-      <header>
-        <div className="nav-row">
-          <a href="#inicio" className="logo">
-            <img src={logoIcon} alt="Metales Julio" className="logo-badge" />
-            <span className="logo-text">
+    <div id="publicView" className="fj">
+      <header className="fj-header">
+        <div className="fj-header-row">
+          <a href="#inicio" className="fj-brand" onClick={cerrarMenu}>
+            <img src={logoIcon} alt="" width={257} height={147} />
+            <span className="fj-brand-text">
               <strong>METALES JULIO</strong>
-              <span>
-                Comunidad<span className="logo-tagline-extra"> de oficios</span>
-              </span>
+              <span>Comunidad de oficios</span>
             </span>
           </a>
-          <nav className={"links" + (menuOpen ? " open" : "")}>
-            <button type="button" className="nav-cta-link" onClick={() => setRegisterOpen(true)}>
-              Sumate gratis a la comunidad
-            </button>
-            <a href="#como-funciona">Cómo funciona</a>
-            <a href="https://www.tiendametalesjulio.com.ar/" target="_blank" rel="noopener noreferrer">
-              Tienda oficial ↗
+          <nav id="fj-menu" aria-label="Principal" className={"fj-nav" + (menuOpen ? " is-open" : "")}>
+            <a href="#como-funciona" onClick={cerrarMenu}>
+              Cómo funciona
+            </a>
+            <a href="#preguntas" onClick={cerrarMenu}>
+              Preguntas frecuentes
+            </a>
+            <a href={TIENDA_URL} target="_blank" rel="noopener noreferrer" onClick={cerrarMenu}>
+              Tienda oficial
+              <IconoExterno />
             </a>
           </nav>
-          <div className="nav-actions">
-            <div className="auth-buttons">
-              <button type="button" className="btn btn-outline" onClick={() => setLoginOpen(true)}>
-                Ingresar
-              </button>
-              <button type="button" className="btn btn-accent" onClick={() => setRegisterOpen(true)}>
-                Registro
-              </button>
-            </div>
+          <div className="fj-actions">
+            {/* Siempre a la vista, también en el celular: la sesión no persiste
+                entre recargas, así que los miembros ingresan casi cada vez. */}
+            <button type="button" className="fj-btn fj-btn-ghost" onClick={abrirLogin}>
+              Ingresar
+            </button>
+            <button type="button" className="fj-btn fj-btn-solid" onClick={abrirRegistro}>
+              <span>
+                Sumate<span className="fj-gratis"> gratis</span>
+              </span>
+            </button>
             <button
               type="button"
-              className="menu-toggle"
-              aria-label="Abrir menú"
+              className="fj-menu-btn"
+              aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={menuOpen}
+              aria-controls="fj-menu"
               onClick={() => setMenuOpen((v) => !v)}
             >
-              ☰
+              <IconoMenu abierto={menuOpen} />
             </button>
           </div>
         </div>
       </header>
 
-      <section className="hero" id="inicio">
-        <div className="container">
-          <p className="hero-kicker">Un proyecto de Metales Julio</p>
-          <h1>
-            El punto de encuentro de los <em>artesanos y oficios del metal</em>
-          </h1>
-          <p className="lead">
-            Una comunidad impulsada por Metales Julio para que quienes trabajan el metal publiquen sus trabajos
-            y artesanías, y para que cualquiera que los necesite los encuentre y los contacte directamente.
-          </p>
-          <ul className="value-props">
-            <li>Contacto directo, sin intermediarios</li>
-            <li>Identidad verificada con DNI</li>
-            <li>100% oficios del metal</li>
-          </ul>
-          <button type="button" className="btn btn-accent hero-cta" onClick={() => setRegisterOpen(true)}>
-            Participá de la comunidad
-          </button>
-          <p className="member-count">{memberCountText(memberCount)}</p>
-        </div>
-      </section>
-
-      <section className="section how" id="como-funciona">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <h2>¿Cómo funciona la comunidad?</h2>
-            </div>
+      <main>
+        <section className="fj-hero" id="inicio">
+          <div className="fj-hero-glow" aria-hidden="true" />
+          <div className="fj-sparks" aria-hidden="true">
+            {CHISPAS.map((c, i) => (
+              <span
+                key={i}
+                className="fj-spark"
+                style={
+                  {
+                    left: `${c.left}%`,
+                    width: c.size,
+                    height: c.size,
+                    animationDelay: `${c.delay}s`,
+                    animationDuration: `${c.dur}s`,
+                    "--fj-dx": `${c.dx}px`,
+                  } as CSSProperties
+                }
+              />
+            ))}
           </div>
-          <div className="how-grid">
-            <div className="how-item">
-              <div className="num">1</div>
-              <h3>Te registrás</h3>
-              <p>Creás tu cuenta con email y contraseña, y después completás tu perfil (nombre, DNI, contacto).</p>
-            </div>
-            <div className="how-item">
-              <div className="num">2</div>
-              <h3>Publicás tus trabajos</h3>
-              <p>Cargás cada trabajo o artesanía como una publicación: título, rubro y descripción.</p>
-            </div>
-            <div className="how-item">
-              <div className="num">3</div>
-              <h3>La comunidad te encuentra</h3>
-              <p>Otros miembros buscan por rubro, ven tu publicación y te contactan por mensaje directo, dentro de la plataforma.</p>
-            </div>
-          </div>
-          <p className="hint" style={{ marginTop: 22 }}>
-            Tu DNI, tu CUIT y el email de tu cuenta son privados: se usan solo para verificar tu identidad y
-            nunca se muestran a otros usuarios.
-          </p>
-        </div>
-      </section>
-
-      <footer>
-        <div className="container footer-grid">
-          <div>
-            <h4>Metales Julio (tienda oficial)</h4>
-            <p>
-              <a href="https://www.tiendametalesjulio.com.ar/" target="_blank" rel="noopener noreferrer">
-                tiendametalesjulio.com.ar ↗
-              </a>
+          <div className="fj-hero-inner">
+            <h1 className="fj-rise">
+              El punto de encuentro de los <br />
+              <span className="fj-shine">artesanos y oficios del metal</span>
+            </h1>
+            <p className="fj-lead fj-rise">
+              Joyeros, plateros, torneros, herreros, soldadores y todos los oficios del metal muestran sus trabajos.
+              Quien los necesita los encuentra y les escribe directo.
             </p>
-            <p>Av. Warnes 702, CABA</p>
-            <p>(011) 4854-6268 / 4857-3459</p>
+            <p className="fj-signature fj-rise">Un proyecto de Metales Julio</p>
           </div>
-          <div>
-            <h4>Seguinos</h4>
-            <p>
+        </section>
+
+        <section className="fj-count" aria-label="La comunidad hoy">
+          <div className="fj-count-inner" ref={contador.ref}>
+            {sinNumero ? (
+              <p className="fj-count-label">Sumate a la comunidad de oficios del metal</p>
+            ) : (
+              <>
+                <p className="fj-sr">
+                  {memberCount == null
+                    ? "Cargando la cantidad de miembros"
+                    : `${memberCount.toLocaleString("es-AR")} ${textoMiembros(memberCount)}`}
+                </p>
+                <strong className={"fj-count-num fj-shine" + (contador.done ? " is-done" : "")} aria-hidden="true">
+                  {numeroVisible}
+                </strong>
+                <div className="fj-count-text">
+                  <p className="fj-count-label" aria-hidden="true">
+                    {textoMiembros(memberCount ?? 0)}
+                  </p>
+                  <p className="fj-count-note">
+                    Artesanos y gente que busca un trabajo en metal, cada uno registrado con su DNI. Se escriben por
+                    mensaje directo, sin intermediarios.
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="fj-how" id="como-funciona" aria-labelledby="fj-how-title">
+          <div className="fj-how-inner">
+            <h2 id="fj-how-title" className="fj-h2">
+              Tres pasos y estás adentro
+            </h2>
+            <ol className="fj-steps">
+              {PASOS.map((p, i) => (
+                <li key={p.titulo} className="fj-step">
+                  <span className="fj-step-num" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{p.titulo}</h3>
+                  <p>{p.texto}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="fj-privacy">
+              <IconoCandado />
+              Tu DNI, tu CUIT y el email de tu cuenta son privados: nunca se muestran a otros usuarios.
+            </p>
+          </div>
+        </section>
+
+        <section className="fj-faq" id="preguntas" aria-labelledby="fj-faq-title">
+          <div className="fj-faq-inner">
+            <h2 id="fj-faq-title" className="fj-h2">
+              Preguntas frecuentes
+            </h2>
+            <div className="fj-faq-list">
+              {PREGUNTAS.map((q) => (
+                <details key={q.pregunta} className="fj-qa">
+                  <summary>
+                    {q.pregunta}
+                    <IconoMas />
+                  </summary>
+                  <p>{q.respuesta}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="fj-footer">
+        <div className="fj-footer-inner">
+          <div className="fj-footer-cols">
+            <div className="fj-footer-col">
+              <h2>Metales Julio (tienda oficial)</h2>
+              <a href={TIENDA_URL} target="_blank" rel="noopener noreferrer">
+                tiendametalesjulio.com.ar
+                <IconoExterno />
+              </a>
+              <p>Av. Warnes 702, CABA</p>
+              <p>(011) 4854-6268 / 4857-3459</p>
+            </div>
+            <div className="fj-footer-col">
+              <h2>Seguinos</h2>
               <a href="https://instagram.com/metales.julio" target="_blank" rel="noopener noreferrer">
                 Instagram @metales.julio
               </a>
-            </p>
-            <p>
               <a href="https://facebook.com/metales.julio" target="_blank" rel="noopener noreferrer">
                 Facebook @metales.julio
               </a>
-            </p>
+            </div>
           </div>
-        </div>
-        <div className="container footer-bottom">
-          <span>© {new Date().getFullYear()} Comunidad Metales Julio — Todos los derechos reservados</span>
-          <span>Proyecto comunitario, no afiliado oficialmente a la tienda</span>
-          <button type="button" className="footer-link-btn" onClick={() => setTerminosOpen(true)}>
-            Términos y Condiciones
-          </button>
+          <div className="fj-footer-bottom">
+            <span>© {new Date().getFullYear()} Comunidad Metales Julio — Todos los derechos reservados</span>
+            <span>Proyecto comunitario, no afiliado oficialmente a la tienda</span>
+            <button type="button" className="fj-terms" onClick={() => setTerminosOpen(true)}>
+              Términos y Condiciones
+            </button>
+          </div>
         </div>
       </footer>
 

@@ -33,10 +33,32 @@ test.describe("Página pública", () => {
     await expect(page.getByLabel("Contraseña")).toBeVisible();
   });
 
-  test("abre el modal de registro al clickear Registro", async ({ page }) => {
+  test("abre el modal de registro desde Sumate gratis", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Registro", exact: true }).click();
+    await page.getByRole("button", { name: "Sumate gratis", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Crear mi cuenta" })).toBeVisible();
+  });
+
+  test("muestra el contador real de miembros (sin animación si se pide reducir movimiento)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/rest/v1/rpc/contar_miembros", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "42" })
+    );
+    await page.goto("/");
+    await expect(page.getByText("42 personas ya forman parte de la comunidad")).toBeAttached();
+    await expect(page.locator(".fj-count-num")).toHaveText("42");
+  });
+
+  test("en el celular el menú se abre con el botón e Ingresar queda a la vista", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const comoFunciona = page.getByRole("link", { name: "Cómo funciona" });
+    await expect(comoFunciona).toBeHidden();
+    await page.getByRole("button", { name: "Abrir menú" }).click();
+    await expect(comoFunciona).toBeVisible();
+    // La sesión no persiste: Ingresar tiene que estar a un toque en el encabezado.
+    await page.getByRole("banner").getByRole("button", { name: "Ingresar", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Ingresar" })).toBeVisible();
   });
 
   test("desde login se puede ir a 'olvidé mi contraseña'", async ({ page }) => {
