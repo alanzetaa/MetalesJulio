@@ -1212,6 +1212,52 @@ por encima del 80%, el sitio caído, y la función SQL todavía sin crear),
 extrayendo el script real del workflow y verificando el asunto y el cuerpo
 del mail en cada caso.
 
+## Recordatorio de perfil incompleto por mail
+
+**Contexto (29/11/2026)**: Bruno pidió sumar 500 miembros más. Una consulta
+en el SQL Editor mostró 372 cuentas en `auth.users` pero solo 266 perfiles:
+**106 personas se registraron y nunca completaron el perfil** (28%). Son la
+palanca más barata para crecer, porque ya quisieron entrar.
+
+**Qué se armó** ([supabase/recordatorio-perfil.sql](supabase/recordatorio-perfil.sql)):
+un recordatorio por mail que sale desde la base, sin servidor ni Edge
+Function. `pg_cron` llama cada hora a `enviar_recordatorios_perfil()`, que
+decide si toca mandar y, si toca, hace **una sola llamada** al endpoint
+batch de Resend con toda la tanda (extensión `http`). El remitente es el
+mismo de los avisos de mensajes nuevos (`notificaciones@comunidadmetalesjulio.com.ar`).
+
+**Reglas, pedidas por Alan**:
+- Como máximo **4 mails por persona**: el 1ro, el 2do a los 10 días, el 3ro
+  a los 15 y el 4to a los 15 más. Las esperas son por persona, así que las
+  "vueltas" de 50 + 50 salen solas.
+- **Tope global de 50 cada 24 horas**: Resend corta en 100 por día y ese cupo
+  lo comparten los avisos de mensajes nuevos (ver "Resend tiene DOS topes").
+  Gastarlo entero dejaría sin avisos a los miembros ese día.
+- Antes de cada envío se vuelve a chequear quién sigue sin perfil: quien lo
+  completó en el medio no recibe más.
+- Solo cuentas creadas hasta el 29/11/2026: no queda corriendo para siempre
+  con gente nueva. Cuando no queda nadie con recordatorios pendientes, la
+  función borra sola el trabajo programado.
+- Solo de 9 a 21, hora argentina.
+- El mail dice qué número de recordatorio es ("el 2 de 4") y que no van a
+  llegar más que esos, porque no hay link para darse de baja. Si muchos lo
+  marcan como spam, el que sufre es el dominio entero, y con él los avisos
+  de mensajes nuevos de los que vive la plataforma.
+
+**La clave de Resend vive en Vault** (`resend_recordatorios`, una clave
+aparte con permiso "Sending access" restringido al dominio), nunca en el
+repo, que es público. Las funciones son `security definer` y se les quitó
+el permiso de ejecución a `anon`/`authenticated`: nadie puede dispararlas
+por API, solo el cron o alguien desde el SQL Editor.
+
+**Registro**: tabla `recordatorios_perfil` (a quién, qué número, cuándo, id
+de Resend), sin políticas de lectura, igual que `contactos` y `super_admins`.
+Si un reintento repite una tanda que Resend ya había aceptado, la cabecera
+`Idempotency-Key` evita que salga dos veces. El paso a paso para instalarlo
+y la consulta para ver cuántos completaron el perfil después del mail
+quedaron en el Escritorio de Alan ("Recordatorios por mail"). Para frenarlo:
+`select cron.unschedule('recordatorio-perfil');`.
+
 ## Próximas ideas (no implementadas, para charlar)
 
 - Paginado real contra el servidor para el feed, si la comunidad crece
