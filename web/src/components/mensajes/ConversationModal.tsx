@@ -6,6 +6,7 @@ import { useConversationThread, type ConversationTarget } from "../../hooks/useC
 import { formatFecha, iniciales } from "../../utils/format";
 import { TERMINOS_VERSION_ACTUAL } from "../../constants/terminos";
 import { contieneInsulto } from "../../utils/moderacion";
+import { Icono } from "../ui/Icono";
 
 interface ConversationModalProps {
   target: ConversationTarget | null;
@@ -92,7 +93,7 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
             </div>
           </div>
           <button type="button" className="modal-close" aria-label="Cerrar" onClick={onClose}>
-            ×
+            <Icono nombre="cerrar" tamano={20} />
           </button>
         </div>
         <div className="modal-body">

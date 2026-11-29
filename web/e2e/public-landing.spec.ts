@@ -30,7 +30,8 @@ test.describe("Página pública", () => {
     await page.getByRole("button", { name: "Ingresar" }).click();
     await expect(page.getByRole("heading", { name: "Ingresar" })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Contraseña")).toBeVisible();
+    // exact: el botón del ojito se llama "Mostrar contraseña" y también matchearía.
+    await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
   });
 
   test("abre el modal de registro desde Sumate gratis", async ({ page }) => {

@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { Icono } from "../ui/Icono";
 
 function navItemClass({ isActive }: { isActive: boolean }): string {
   return "app-nav-item" + (isActive ? " active" : "");
@@ -33,35 +34,49 @@ export function Sidebar({ unreadCount, onSalir, mobileOpen, onNavigate }: Sideba
           botones en vez de seguir hasta abajo. */}
       <div className={"app-sidebar-sticky" + (mobileOpen ? " open" : "")}>
         <NavLink to="/buscar" className={navItemClass} onClick={onNavigate}>
-          <span className="app-nav-icon">🔍</span>
+          <span className="app-nav-icon">
+            <Icono nombre="buscar" />
+          </span>
           Buscar en la comunidad
         </NavLink>
         <NavLink to="/guardados" className={navItemClass} onClick={onNavigate}>
-          <span className="app-nav-icon">🔖</span>
+          <span className="app-nav-icon">
+            <Icono nombre="favoritos" />
+          </span>
           Favoritos
         </NavLink>
         <NavLink to="/publicaciones" className={navItemClass} onClick={onNavigate}>
-          <span className="app-nav-icon">📋</span>
+          <span className="app-nav-icon">
+            <Icono nombre="publicaciones" />
+          </span>
           Mis publicaciones
         </NavLink>
         <NavLink to="/mensajes" className={navItemClass} onClick={onNavigate}>
-          <span className="app-nav-icon">✉️</span>
+          <span className="app-nav-icon">
+            <Icono nombre="mensajes" />
+          </span>
           Mensajes
           {unreadCount > 0 && <span className="nav-badge">{unreadCount}</span>}
         </NavLink>
         <NavLink to="/perfil" end className={navItemClass} onClick={onNavigate}>
-          <span className="app-nav-icon">👤</span>
+          <span className="app-nav-icon">
+            <Icono nombre="perfil" />
+          </span>
           Mi perfil
         </NavLink>
         {isSuperAdmin && (
           <NavLink to="/admin" end className={adminNavItemClass} onClick={onNavigate}>
-            <span className="app-nav-icon">⚙</span>
+            <span className="app-nav-icon">
+              <Icono nombre="ajustes" />
+            </span>
             HQ Metales
           </NavLink>
         )}
         {isSuperAdmin && (
           <NavLink to="/admin/seguridad" className={adminNavItemClass} onClick={onNavigate}>
-            <span className="app-nav-icon">🔒</span>
+            <span className="app-nav-icon">
+              <Icono nombre="candado" />
+            </span>
             Seguridad
           </NavLink>
         )}
@@ -75,7 +90,9 @@ export function Sidebar({ unreadCount, onSalir, mobileOpen, onNavigate }: Sideba
             onSalir();
           }}
         >
-          <span className="app-nav-icon">🚪</span>
+          <span className="app-nav-icon">
+            <Icono nombre="salir" />
+          </span>
           Salir
         </button>
       </div>

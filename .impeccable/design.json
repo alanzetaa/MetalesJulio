@@ -276,6 +276,14 @@
           "oklch(95.0% 0.046 80.5)"
         ]
       },
+      "color-accent-text": {
+        "role": "secondary",
+        "world": "app",
+        "displayName": "Bronce texto",
+        "canonical": "#806539",
+        "oklch": "oklch(52.4% 0.070 78.5)",
+        "purpose": "Links y textos chicos sobre fondo claro (.link-btn); 5,5:1 sobre blanco. El bronce tienda queda para rellenos y fondos oscuros."
+      },
       "color-text": {
         "role": "neutral",
         "world": "app",

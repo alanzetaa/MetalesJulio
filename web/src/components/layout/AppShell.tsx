@@ -11,6 +11,7 @@ import { capitalizarNombre } from "../../utils/format";
 import { isSuspended } from "../../utils/suspension";
 import { supabase } from "../../lib/supabaseClient";
 import { Sidebar } from "./Sidebar";
+import { Icono } from "../ui/Icono";
 
 /**
  * Layout de la app logueada: topbar + sidebar + <Outlet/>. Cada página
@@ -94,7 +95,7 @@ export function AppShell() {
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
               onClick={() => setMobileMenuOpen((v) => !v)}
             >
-              ☰
+              <Icono nombre={mobileMenuOpen ? "cerrar" : "menu"} tamano={24} />
             </button>
           </div>
         </div>

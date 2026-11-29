@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { PublicacionRow } from "../../lib/database.types";
 import { FotoPublicacion } from "../ui/FotoPublicacion";
+import { Icono } from "../ui/Icono";
 import { capitalizarOracion } from "../../utils/format";
 import { EDIT_WINDOW_MINUTES, MAX_FOTOS, puedeEditarPublicacion, tipoBadgeClass, tipoCardClass, tipoLabel } from "../../utils/publicaciones";
 
@@ -53,9 +54,10 @@ export function MisPublicacionCard({
               type="button"
               className="mis-pub-foto-quitar"
               title="Quitar esta foto"
+              aria-label="Quitar esta foto"
               onClick={() => onQuitarFoto(item.id, i)}
             >
-              ×
+              <Icono nombre="cerrar" tamano={12} strokeWidth={2.6} />
             </button>
           </div>
         ))}

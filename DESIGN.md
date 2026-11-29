@@ -20,6 +20,7 @@ colors:
   # App interna (:root de web/src/styles/global.css). Cada clave es una variable --color-*.
   color-primary: "#040404"
   color-accent: "#b3986a"
+  color-accent-text: "#806539"
   color-text: "#080808"
   color-muted: "#6b6b6b"
   color-bg: "#ffffff"
@@ -220,7 +221,8 @@ Paleta de fragua: carbón cálido de base, bronce y oro como metal, brasa naranj
 ### App interna (global.css)
 La app conserva la paleta clara que sale de la tienda. La portada no la usa, salvo para devolverles el color de texto a los modales.
 - **Negro tienda** (#040404, `color-primary`): encabezado, barra lateral y botones oscuros de la app.
-- **Bronce tienda** (#b3986a, `color-accent`): relleno del botón de acento y de las insignias, ítem activo de la barra lateral, subtítulo de la marca sobre negro.
+- **Bronce tienda** (#b3986a, `color-accent`): relleno del botón de acento y de las insignias, ítem activo de la barra lateral, subtítulo de la marca sobre negro. Nunca como texto sobre fondo claro: ahí no llega al contraste mínimo (2,8:1 sobre blanco).
+- **Bronce texto** (#806539, `color-accent-text`): links y textos chicos sobre fondo claro (`.link-btn`: "¿Olvidaste tu contraseña?", autor de cada publicación, links de los mensajes, Términos). 5,5:1 sobre blanco y unos 5:1 sobre los fondos gris y crema.
 - **Texto** (#080808, `color-text`), **gris** (#6b6b6b, `color-muted`), **blanco** (#ffffff, `color-bg`), **blanco hueso** (#f5f4f2, `color-bg-soft`) y **borde** (rgba(8,8,8,.1), `color-border`).
 - **Amarillo admin** (#f5c451, `color-admin`): solo administración: HQ Metales y Seguridad en la barra lateral, el título de HQ Metales y el aviso de "ver como".
 
@@ -304,6 +306,7 @@ El lenguaje de formas es de taller: pocas piezas, bordes nítidos, curvas solo d
 - **Círculos** solo en las chispas (2–4px).
 - **Íconos** de trazo en SVG en línea: trazo 1.8, puntas y uniones redondeadas, color heredado del texto (flecha de enlace externo 14px, "+" de las preguntas 22px, candado 18px, menú y cruz 24px).
 - **App:** 10px en campos, 20px en tarjetas, paneles y modales, píldora de 40px en botones e insignias.
+- **Íconos de la app:** el mismo trazo (1.8, puntas redondeadas, `currentColor`) desde `components/ui/Icono.tsx`: barra lateral, ojito de la contraseña, cruz de cerrar, flechas de la galería y botón de menú del celular. El de guardar es `BookmarkIcon` (se rellena). Nada de emojis ni caracteres sueltos (×, ☰, ‹ ›) como íconos: se ven distinto en cada aparato e ignoran el color.
 
 ### Named Rules
 **The Píldora Rule.** Toda acción con texto es una píldora, en los dos mundos. Las esquinas suaves quedan para contenedores, y el cuadrado redondeado, solo para el botón de ícono.

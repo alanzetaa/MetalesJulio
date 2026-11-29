@@ -9,6 +9,7 @@ import { useGuardados } from "../hooks/useGuardados";
 import { PublicacionCard } from "../components/comunidad/PublicacionCard";
 import { ConversationModal } from "../components/mensajes/ConversationModal";
 import { Lightbox } from "../components/publicaciones/Lightbox";
+import { BookmarkIcon } from "../components/ui/BookmarkIcon";
 import type { ConversationTarget } from "../hooks/useConversationThread";
 import { capitalizarOracion, formatNombrePublico } from "../utils/format";
 import type { ComunidadPublicacionRow } from "../lib/database.types";
@@ -84,7 +85,12 @@ export function GuardadosPage() {
             <div className="empty-state">
               Todavía no guardaste ninguna publicación.
               <br />
-              Tocá el 🔖 en cualquier publicación de "Buscar en la comunidad" para guardarla acá.
+              Tocá el{" "}
+              <span className="icono-en-linea">
+                <BookmarkIcon filled={false} />
+                <span className="visually-hidden">ícono de guardar</span>
+              </span>{" "}
+              en cualquier publicación de "Buscar en la comunidad" para guardarla acá.
             </div>
           ) : (
             guardadas.map((item) => (

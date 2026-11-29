@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { Icono } from "./Icono";
 
 interface ModalProps {
   open: boolean;
@@ -24,7 +25,7 @@ export function Modal({ open, onClose, title, blocking, maxWidth = 420, children
           <h3>{title}</h3>
           {!blocking && onClose && (
             <button type="button" className="modal-close" aria-label="Cerrar" onClick={onClose}>
-              ×
+              <Icono nombre="cerrar" tamano={20} />
             </button>
           )}
         </div>

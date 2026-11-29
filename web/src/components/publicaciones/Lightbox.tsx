@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { FotoPublicacion } from "../ui/FotoPublicacion";
+import { Icono } from "../ui/Icono";
 
 interface LightboxProps {
   fotoPaths: string[] | null;
@@ -28,7 +29,7 @@ export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxP
     <div className="modal-overlay open" onMouseDown={handleOverlayClick}>
       <div className="lightbox-inner">
         <button type="button" className="lightbox-close" aria-label="Cerrar" onClick={onClose}>
-          ×
+          <Icono nombre="cerrar" tamano={28} />
         </button>
         <button
           type="button"
@@ -37,7 +38,7 @@ export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxP
           hidden={!haySeveras}
           onClick={prev}
         >
-          ‹
+          <Icono nombre="anterior" tamano={22} />
         </button>
         <FotoPublicacion className="lightbox-img" path={fotoPaths[index]} lazy={false} />
         <button
@@ -47,7 +48,7 @@ export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxP
           hidden={!haySeveras}
           onClick={next}
         >
-          ›
+          <Icono nombre="siguiente" tamano={22} />
         </button>
         <span className="lightbox-counter">{haySeveras ? `${index + 1} / ${fotoPaths.length}` : ""}</span>
       </div>
