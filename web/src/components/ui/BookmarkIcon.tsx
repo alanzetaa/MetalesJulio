@@ -6,8 +6,7 @@
  * intentado y seguía "pareciendo lo mismo"). Un SVG con `fill` y `stroke`
  * en `currentColor` sí responde al color del botón, y además cambia de
  * forma (contorno vacío vs relleno sólido) — mismo patrón que el corazón
- * ♡/♥ del like, pero para un ícono que no tiene un equivalente de texto
- * plano en Unicode.
+ * del "me gusta" (Icono nombre="corazon" con fill="currentColor").
  */
 export function BookmarkIcon({ filled }: { filled: boolean }) {
   return (

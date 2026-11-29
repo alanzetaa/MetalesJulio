@@ -16,6 +16,7 @@ import { PAISES_TELEFONO, PAIS_TELEFONO_DEFAULT } from "../constants/paisesTelef
 import { perfilSchema, type PerfilFormValues } from "../components/perfil/perfilSchema";
 import { TerminosModal } from "../components/perfil/TerminosModal";
 import { TERMINOS_VERSION_ACTUAL } from "../constants/terminos";
+import { Icono } from "../components/ui/Icono";
 
 export function PerfilPage() {
   const { session, profile, loadingProfile, refetchProfile } = useAuth();
@@ -218,7 +219,11 @@ export function PerfilPage() {
               <label htmlFor="pfCuit">CUIT</label>
               <div className={"check-wrap" + (cuitValido ? " validado" : "")}>
                 <input id="pfCuit" placeholder="Ej: 20-30123456-7" {...register("cuit")} />
-                {cuitValido && <span className="check-status">✓</span>}
+                {cuitValido && (
+                  <span className="check-status">
+                    <Icono nombre="tilde" tamano={16} strokeWidth={2.4} />
+                  </span>
+                )}
               </div>
               {errors.cuit && <p className="field-error">{errors.cuit.message}</p>}
             </div>
@@ -248,7 +253,13 @@ export function PerfilPage() {
                   onBlur={() => setTimeout(() => setSuggOpen(false), 180)}
                 />
                 <span className="dir-status">
-                  {loading ? "⏳" : ubicacionValidada ? "✓" : ubicacionInvalida ? "✗" : ""}
+                  {loading ? (
+                    <span className="giro" aria-hidden="true" />
+                  ) : ubicacionValidada ? (
+                    <Icono nombre="tilde" tamano={16} strokeWidth={2.4} />
+                  ) : ubicacionInvalida ? (
+                    <Icono nombre="cerrar" tamano={16} strokeWidth={2.4} />
+                  ) : null}
                 </span>
                 {suggOpen && ubicacionValue.trim().length >= 3 && (
                   <div className="dir-sugg">
@@ -293,7 +304,13 @@ export function PerfilPage() {
                   onBlur={() => setTimeout(() => setCiudadSuggOpen(false), 180)}
                 />
                 <span className="dir-status">
-                  {ciudadLoading ? "⏳" : ciudadValidada ? "✓" : ciudadInvalida ? "✗" : ""}
+                  {ciudadLoading ? (
+                    <span className="giro" aria-hidden="true" />
+                  ) : ciudadValidada ? (
+                    <Icono nombre="tilde" tamano={16} strokeWidth={2.4} />
+                  ) : ciudadInvalida ? (
+                    <Icono nombre="cerrar" tamano={16} strokeWidth={2.4} />
+                  ) : null}
                 </span>
                 {ciudadSuggOpen && ciudadValue.trim().length >= 3 && (
                   <div className="dir-sugg">

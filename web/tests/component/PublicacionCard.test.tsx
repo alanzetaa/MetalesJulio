@@ -68,11 +68,22 @@ describe("PublicacionCard", () => {
     expect(onToggleLike).toHaveBeenCalledWith("42");
   });
 
-  it("muestra el corazón lleno cuando liked es true", () => {
+  it("muestra el corazón lleno y el botón marcado cuando liked es true", () => {
     renderWithRouter(
       <PublicacionCard item={makeItem({})} liked onToggleLike={vi.fn()} onMessage={vi.fn()} onOpenFoto={vi.fn()} />
     );
-    expect(screen.getByText("♥")).toBeInTheDocument();
+    const boton = screen.getByRole("button", { name: /me gusta/i });
+    expect(boton).toHaveAttribute("aria-pressed", "true");
+    expect(boton.querySelector("svg")).toHaveAttribute("fill", "currentColor");
+  });
+
+  it("muestra el corazón vacío y el botón sin marcar cuando liked es false", () => {
+    renderWithRouter(
+      <PublicacionCard item={makeItem({})} liked={false} onToggleLike={vi.fn()} onMessage={vi.fn()} onOpenFoto={vi.fn()} />
+    );
+    const boton = screen.getByRole("button", { name: /me gusta/i });
+    expect(boton).toHaveAttribute("aria-pressed", "false");
+    expect(boton.querySelector("svg")).toHaveAttribute("fill", "none");
   });
 
   it("no muestra el botón de guardar si no se pasa onToggleGuardado", () => {

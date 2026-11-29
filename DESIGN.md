@@ -306,7 +306,7 @@ El lenguaje de formas es de taller: pocas piezas, bordes nítidos, curvas solo d
 - **Círculos** solo en las chispas (2–4px).
 - **Íconos** de trazo en SVG en línea: trazo 1.8, puntas y uniones redondeadas, color heredado del texto (flecha de enlace externo 14px, "+" de las preguntas 22px, candado 18px, menú y cruz 24px).
 - **App:** 10px en campos, 20px en tarjetas, paneles y modales, píldora de 40px en botones e insignias.
-- **Íconos de la app:** el mismo trazo (1.8, puntas redondeadas, `currentColor`) desde `components/ui/Icono.tsx`: barra lateral, ojito de la contraseña, cruz de cerrar, flechas de la galería y botón de menú del celular. El de guardar es `BookmarkIcon` (se rellena). Nada de emojis ni caracteres sueltos (×, ☰, ‹ ›) como íconos: se ven distinto en cada aparato e ignoran el color.
+- **Íconos de la app:** el mismo trazo (1.8, puntas redondeadas, `currentColor`) desde `components/ui/Icono.tsx`: barra lateral, ojito de la contraseña, cruz de cerrar, flechas de la galería, botón de menú del celular, corazón de "me gusta" (vacío o lleno con `fill="currentColor"`), tildes y cruces de validación en Mi perfil y tilde de los filtros de Buscar. Mientras se busca una dirección se muestra un círculo que gira (`.giro`, más lento con "reducir movimiento"). El de guardar es `BookmarkIcon` (se rellena). Nada de emojis ni caracteres sueltos (×, ☰, ‹ ›) como íconos: se ven distinto en cada aparato e ignoran el color.
 
 ### Named Rules
 **The Píldora Rule.** Toda acción con texto es una píldora, en los dos mundos. Las esquinas suaves quedan para contenedores, y el cuadrado redondeado, solo para el botón de ícono.

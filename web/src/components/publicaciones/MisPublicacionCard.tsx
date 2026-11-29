@@ -40,7 +40,10 @@ export function MisPublicacionCard({
           </Link>
         </div>
         <span className="like-btn">
-          <span className="heart">♥</span>
+          <span className="heart">
+            <Icono nombre="corazon" tamano={22} fill="currentColor" />
+          </span>
+          <span className="visually-hidden">Me gusta:</span>
           {item.likes_count}
         </span>
       </div>

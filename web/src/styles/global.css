@@ -131,13 +131,13 @@ header{
 .tipo-filter:hover{border-color:var(--color-muted);color:var(--color-text);}
 /* Ancho fijo reservado para el tilde: aparece y desaparece sin mover el
    texto del botón ni empujar al de al lado. */
-.tipo-filter-check{width:11px;flex:0 0 11px;text-align:center;opacity:0;transition:opacity .15s;}
+.tipo-filter-check{display:inline-flex;justify-content:center;width:12px;flex:0 0 12px;opacity:0;transition:opacity .15s;}
 .tipo-filter[aria-pressed="true"] .tipo-filter-check{opacity:1;}
 /* Espejo del tilde del otro lado: sin esto el texto queda corrido a la
    derecha, porque los 11px reservados para el tilde solo existen a la
    izquierda. Con el espejo, la palabra queda centrada de verdad dentro
    de la píldora. */
-.tipo-filter::after{content:"";width:11px;flex:0 0 11px;}
+.tipo-filter::after{content:"";width:12px;flex:0 0 12px;}
 .tipo-filter-ofrezco[aria-pressed="true"]{
   background:#fef3c7;border-color:#b45309;color:#92400e;box-shadow:0 0 0 3px rgba(180,83,9,.16);
 }
@@ -314,7 +314,7 @@ header{
   transition:background .15s ease, color .15s ease;
 }
 .like-btn:hover{background:rgba(224,36,94,.08);color:#e0245e;}
-.like-btn .heart{font-size:25px;line-height:1;display:inline-block;transition:transform .18s ease;}
+.like-btn .heart{display:inline-flex;transition:transform .18s ease;}
 .like-btn:active .heart{transform:scale(1.3);}
 .like-btn.liked{color:#e0245e;}
 .like-btn.liked .heart{color:#e0245e;}
@@ -602,8 +602,17 @@ header{
 .dir-wrap{position:relative;}
 .dir-wrap input{padding-right:36px !important;}
 .dir-status{
-  position:absolute;right:10px;top:14px;font-size:15px;pointer-events:none;line-height:1;
+  position:absolute;right:10px;top:14px;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
 }
+/* Círculo que gira mientras se busca la dirección (reemplaza al emoji ⏳). */
+.giro{
+  display:block;width:14px;height:14px;border-radius:50%;
+  border:2px solid rgba(8,8,8,.15);border-top-color:var(--color-muted);
+  animation:giro .8s linear infinite;
+}
+@keyframes giro{to{transform:rotate(360deg);}}
+@media (prefers-reduced-motion:reduce){.giro{animation-duration:2.4s;}}
 .dir-sugg{
   position:absolute;top:calc(100% + 3px);left:0;right:0;background:#fff;
   border:1.5px solid var(--color-border);border-radius:10px;box-shadow:var(--shadow);
@@ -618,18 +627,19 @@ header{
 .dir-sugg-item:hover, .dir-sugg-item:focus{background:var(--color-bg-soft);}
 .dir-sugg-empty{color:var(--color-muted);font-style:italic;cursor:default;pointer-events:none;}
 .dir-wrap.validado input{border-color:#15803d !important;}
-.dir-wrap.validado .dir-status{color:#15803d;font-size:16px;font-weight:900;}
+.dir-wrap.validado .dir-status{color:#15803d;}
 .dir-wrap.invalido input{border-color:#dc2626 !important;}
-.dir-wrap.invalido .dir-status{color:#dc2626;font-size:16px;font-weight:900;}
+.dir-wrap.invalido .dir-status{color:#dc2626;}
 /* Mismo patrón que .dir-wrap pero con nombre genérico, para cualquier campo
    con un check de validación en vivo (ej. CUIT) que no sea la ubicación. */
 .check-wrap{position:relative;}
 .check-wrap input{padding-right:36px !important;}
 .check-status{
-  position:absolute;right:10px;top:14px;font-size:15px;pointer-events:none;line-height:1;
+  position:absolute;right:10px;top:14px;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
 }
 .check-wrap.validado input{border-color:var(--color-accent) !important;}
-.check-wrap.validado .check-status{color:var(--color-accent);font-size:16px;font-weight:900;}
+.check-wrap.validado .check-status{color:var(--color-accent-text);}
 
 .conv-list{display:flex;flex-direction:column;gap:11px;}
 .conv-item{

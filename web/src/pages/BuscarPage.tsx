@@ -14,6 +14,7 @@ import { ordenarFeed } from "../utils/feedOrder";
 import { PublicacionCard } from "../components/comunidad/PublicacionCard";
 import { ConversationModal } from "../components/mensajes/ConversationModal";
 import { Lightbox } from "../components/publicaciones/Lightbox";
+import { Icono } from "../components/ui/Icono";
 import type { ConversationTarget } from "../hooks/useConversationThread";
 import { capitalizarOracion, formatNombrePublico } from "../utils/format";
 import type { ComunidadPublicacionRow, TipoPublicacion } from "../lib/database.types";
@@ -180,7 +181,7 @@ export function BuscarPage() {
                   onClick={() => toggleTipo(tipo)}
                 >
                   <span className="tipo-filter-check" aria-hidden="true">
-                    ✓
+                    <Icono nombre="tilde" tamano={12} strokeWidth={3} />
                   </span>
                   {label}
                 </button>

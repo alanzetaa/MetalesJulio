@@ -4,6 +4,7 @@ import { FotoPublicacion } from "../ui/FotoPublicacion";
 import { capitalizarOracion, formatNombrePublico } from "../../utils/format";
 import { tipoBadgeClass, tipoCardClass, tipoLabel } from "../../utils/publicaciones";
 import { BookmarkIcon } from "../ui/BookmarkIcon";
+import { Icono } from "../ui/Icono";
 
 interface PublicacionCardProps {
   item: ComunidadPublicacionRow;
@@ -55,9 +56,13 @@ export function PublicacionCard({
           <button
             type="button"
             className={"like-btn" + (liked ? " liked" : "")}
+            aria-pressed={liked}
             onClick={() => onToggleLike(item.id)}
           >
-            <span className="heart">{liked ? "♥" : "♡"}</span>
+            <span className="heart">
+              <Icono nombre="corazon" tamano={22} fill={liked ? "currentColor" : "none"} />
+            </span>
+            <span className="visually-hidden">Me gusta</span>
             {Number(item.likes_count) || 0}
           </button>
         </div>
