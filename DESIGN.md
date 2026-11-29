@@ -30,13 +30,13 @@ colors:
 typography:
   display:
     fontFamily: "Oswald, Arial Narrow, sans-serif"
-    fontSize: "clamp(36px, 5.2vw, 76px)"
+    fontSize: "clamp(38px, 5.8vw, 88px)"
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: "0.005em"
   numeral:
     fontFamily: "Oswald, Arial Narrow, sans-serif"
-    fontSize: "clamp(112px, 16vw, 232px)"
+    fontSize: "clamp(84px, 9vw, 136px)"
     fontWeight: 700
     lineHeight: 0.86
     letterSpacing: "-0.02em"
@@ -241,11 +241,11 @@ La app conserva la paleta clara que sale de la tienda. La portada no la usa, sal
 **Character:** Oswald, condensada y en mayúscula, tiene el peso de una letra estampada en chapa; Montserrat, geométrica y abierta, es la voz de la tienda y lleva todo lo que se lee de corrido. Las dos vienen de Google Fonts (Montserrat 400–800, Oswald 500–700); en la portada Oswald se usa en 600 y 700.
 
 ### Hierarchy
-- **Display** (Oswald 700, clamp(36px, 5.2vw, 76px), interlineado 1.02, 0.005em, mayúscula, `text-wrap: balance`): el titular del hero, centrado. La segunda mitad lleva el brillo dorado.
-- **Numeral** (Oswald 700, clamp(112px, 16vw, 232px), interlineado 0.86, -0.02em, cifras tabulares, ancho mínimo 3ch): el contador de miembros, con brillo dorado. Lleva un colchón de 0.06em arriba y 0.12em abajo, compensado con margen negativo, para que el recorte del degradado no aplaste las curvas de los dígitos.
-- **Headline** (Oswald 700, clamp(36px, 5vw, 64px), interlineado 1, mayúscula, balance): títulos de sección. La frase que acompaña al contador baja a Oswald 600, clamp(30px, 3.4vw, 46px), interlineado 1.06; los números de paso son Oswald 600 de 64px (52px en celular).
+- **Display** (Oswald 700, clamp(38px, 5.8vw, 88px), interlineado 1.02, 0.005em, mayúscula, `text-wrap: balance`): el titular del hero, centrado. La segunda mitad lleva el brillo dorado.
+- **Numeral** (Oswald 700, clamp(84px, 9vw, 136px), interlineado 0.86, -0.02em, cifras tabulares, ancho mínimo 3ch): el contador de miembros, con brillo dorado. Lleva un colchón de 0.06em arriba y 0.12em abajo, compensado con margen negativo, para que el recorte del degradado no aplaste las curvas de los dígitos.
+- **Headline** (Oswald 700, clamp(36px, 5vw, 64px), interlineado 1, mayúscula, balance): títulos de sección. La frase que acompaña al contador baja a Oswald 600, clamp(22px, 2.3vw, 32px), interlineado 1.06; los números de paso son Oswald 600 de 64px (52px en celular).
 - **Title** (Montserrat 700, 22px, interlineado 1.25): título de cada paso. Las preguntas frecuentes van en Montserrat 700 de 17px, interlineado 1.35.
-- **Body** (Montserrat 400, 16px, interlineado 1.6): notas, pasos y respuestas. La bajada del hero sube a clamp(16px, 1.3vw, 19px). Medidas: bajada 60ch, pasos 42ch, respuestas 68ch, texto del contador 540px.
+- **Body** (Montserrat 400, 16px, interlineado 1.6): notas, pasos y respuestas. La bajada del hero sube a clamp(16px, 1.4vw, 21px). Medidas: bajada 62ch, pasos 42ch, respuestas 68ch, texto del contador 520px.
 - **Label** (Montserrat 800, 13px, 0.06em, mayúscula): botones; 12px en tablet y celular, 11px con 0.04em desde 600px. Los rótulos espaciados (Montserrat 700, 12px, 0.14em, mayúscula, bronce) son los títulos de columna del pie; la firma del hero abre a 0.22em (11px y 0.16em en celular) y el subtítulo de la marca va en 11px, 600, 0.14em. El menú usa Montserrat 600 de 14px (16px desplegado).
 
 En la app todo es Montserrat (interlineado base 1.5): botones de 13px, 700, mayúscula; rótulos de campo de 11px, 700, mayúscula, en gris.
@@ -257,18 +257,18 @@ En la app todo es Montserrat (interlineado base 1.5): botones de 13px, 700, may�
 
 ## Layout
 
-La portada es una columna de bandas de ancho completo que alternan material: carbón (hero), carbón de franja (contador), crema (cómo funciona), carbón (preguntas) y el pie, un escalón más oscuro. Cada banda centra su contenido en un contenedor: 1240px para encabezado, contador, pasos y pie; 1200px para el hero; 860px para las preguntas. Los costados respiran 24px (`fj-gutter`), 20px desde 860px para abajo (`fj-gutter-sm`) y 16px en el encabezado del celular.
+La portada es una columna de bandas de ancho completo que alternan material: carbón (hero), carbón de franja (contador), crema (cómo funciona), carbón (preguntas) y el pie, un escalón más oscuro. Cada banda centra su contenido en un contenedor: 1240px para encabezado, contador, pasos y pie; 1400px para el hero; 860px para las preguntas. Los costados respiran 24px (`fj-gutter`), 20px desde 860px para abajo (`fj-gutter-sm`) y 16px en el encabezado del celular.
 
-- **Ritmo vertical:** las secciones de lectura arrancan con 112px (`fj-section`), 80px en celular (`fj-section-sm`). El hero va con 72px arriba y 96px abajo para dejarle lugar a la brasa (48/48px en celular); el contador, 48/88px (40/64px en celular); las preguntas cierran con 88px (64px en celular); el pie, 56/32px.
+- **Ritmo vertical:** las secciones de lectura arrancan con 112px (`fj-section`), 80px en celular (`fj-section-sm`). El hero ocupa toda la primera pantalla debajo del encabezado, con el contenido centrado y 72/88px de colchón (48/48px en celular), para que al entrar se vea solo el mensaje; el contador, 36/52px (32/48px en celular), aparece apenas se baja y recién ahí arranca su cuenta; las preguntas cierran con 88px (64px en celular); el pie, 56/32px.
 - **Hero:** todo centrado, en columna, con 24px entre titular, bajada y firma (20px en celular).
-- **Contador:** número y texto en fila, centrados, con 64px entre ambos; desde 860px se apilan y se centran.
+- **Contador:** número y texto en fila, centrados, con 48px entre ambos; desde 860px se apilan y se centran.
 - **Pasos:** grilla de tres columnas iguales con 40px de separación; desde 860px, una columna con 32px. El título de la banda va alineado a la izquierda y no pasa de 9em de ancho.
 - **Pie:** columnas `auto-fit` de mínimo 220px, separadas 32px; abajo, una fila con derechos, aviso de no afiliación y Términos, separada por un filete.
 - **Anclas:** las secciones dejan 72–80px de `scroll-margin-top` para que el encabezado fijo no tape el título al saltar desde el menú.
 
 **Cortes observados:**
 - ≤1100px: la navegación se pliega al botón de menú (44×44), que despliega un panel de carbón de franja debajo del encabezado.
-- Pantallas bajas de computadora (≥861px de ancho y ≤820px de alto, como notebooks de 1366×768 o 1280×720 con la barra del navegador encima): el hero pasa a 48/64px con 18px entre piezas, el titular se limita a 9.5vh y el número del contador a 27vh, para que el contador entre entero en la primera pantalla.
+- Pantallas bajas de computadora (≥861px de ancho y ≤820px de alto, como notebooks de 1366×768 o 1280×720 con la barra del navegador encima): el hero pasa a 48/60px con 20px entre piezas, el titular se limita a 11vh y el número del contador a 17vh, para que el hero entre entero en la primera pantalla.
 - ≤860px: se apilan contador y pasos, los costados bajan a 20px y los botones del encabezado se compactan.
 - ≤600px: desaparecen el subtítulo de la marca y la palabra "gratis" (queda "Sumate"); el logo baja a 24px.
 - ≤470px: el nombre pasa a dos renglones ("METALES / JULIO") para que entren Ingresar, Sumate y el menú.
@@ -353,7 +353,7 @@ La pieza que da nombre al sistema.
 Degradado de texto `linear-gradient(100deg, #9C7A45 20%, #F3DDB0 40%, #C9A76E 55%, #9C7A45 75%)` al 200% de ancho, recortado al texto, que se desplaza en loop (6s, lineal). Va solo en dos lugares: la segunda línea del titular y el número del contador. Su tope más oscuro da 4,9:1 sobre carbón, por eso solo se usa en tamaño display.
 
 ### Contador de miembros
-El protagonista: el número real de `contar_miembros()` en Numeral con brillo dorado, junto a la frase "personas ya forman parte de la comunidad" (Oswald 600) y una nota en ceniza.
+Acompaña al titular sin taparlo (decisión de Alan, 29/11/2026: con 266 el número todavía no impresiona y el mensaje del encuentro es lo principal): el número real de `contar_miembros()` en Numeral con brillo dorado, junto a la frase "personas ya forman parte de la comunidad" (Oswald 600) y una nota en ceniza.
 - **Cuenta:** arranca cuando asoma el 10% del bloque, sube de 0 al número real en 2.2s con desaceleración exponencial (1 − 2^(−10p)) y al llegar destella una sola vez (1.6s).
 - **Accesibilidad:** el número animado y la frase son `aria-hidden`; un texto oculto anuncia el número final. Con movimiento reducido, o sin IntersectionObserver, muestra el número final directo.
 - **Estados:** mientras carga muestra "—"; si no se puede leer el número, el bloque cambia a la invitación "Sumate a la comunidad de oficios del metal", nunca a una cifra inventada.

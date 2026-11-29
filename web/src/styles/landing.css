@@ -79,7 +79,14 @@ body:has(.fj){background:#0E0D0C;}
 /* ---------- Hero: la boca de la fragua ---------- */
 .fj-hero{
   position:relative;overflow:hidden;scroll-margin-top:80px;
-  padding:72px 24px 96px;text-align:center;
+  /* El mensaje manda (pedido de Alan, 29/11/2026): al entrar se ve solo el
+     hero, ocupando toda la pantalla debajo del encabezado, y el contador
+     aparece apenas se baja (ahí arranca su cuenta). Si el contenido necesita
+     más alto, crece. */
+  display:flex;flex-direction:column;justify-content:center;
+  min-height:calc(100vh - 72px);
+  min-height:calc(100svh - 72px);
+  padding:72px 24px 88px;text-align:center;
   background:radial-gradient(ellipse 60% 55% at 50% 100%, rgba(255,140,40,.24), rgba(14,13,12,0) 70%), var(--fj-bg);
 }
 .fj-hero-glow{
@@ -93,10 +100,10 @@ body:has(.fj){background:#0E0D0C;}
   background:#FFC774;box-shadow:0 0 8px 2px rgba(255,170,70,.8);
   animation:fjSpark 3.6s ease-out infinite;will-change:transform,opacity;
 }
-.fj-hero-inner{position:relative;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:24px;}
+.fj-hero-inner{position:relative;width:100%;max-width:1400px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:28px;}
 .fj-hero h1{
   margin:0;font-family:var(--fj-display);font-weight:700;
-  font-size:clamp(36px, 5.2vw, 76px);line-height:1.02;letter-spacing:.005em;
+  font-size:clamp(38px, 5.8vw, 88px);line-height:1.02;letter-spacing:.005em;
   text-transform:uppercase;text-wrap:balance;
 }
 .fj-shine{
@@ -104,7 +111,7 @@ body:has(.fj){background:#0E0D0C;}
   background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
   animation:fjShine 6s linear infinite;
 }
-.fj-lead{margin:0;max-width:60ch;font-size:clamp(16px, 1.3vw, 19px);line-height:1.6;color:var(--fj-muted);text-wrap:pretty;}
+.fj-lead{margin:0;max-width:62ch;font-size:clamp(16px, 1.4vw, 21px);line-height:1.6;color:var(--fj-muted);text-wrap:pretty;}
 .fj-signature{
   display:flex;align-items:center;gap:14px;margin:4px 0 0;
   font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--fj-bronze);
@@ -114,27 +121,29 @@ body:has(.fj){background:#0E0D0C;}
 .fj-hero-inner .fj-rise:nth-child(2){animation-delay:.08s;}
 .fj-hero-inner .fj-rise:nth-child(3){animation-delay:.16s;}
 
-/* ---------- Contador: el protagonista ---------- */
+/* ---------- Contador: acompaña al mensaje, no lo tapa. Aparece apenas se baja
+   y es más chico que el titular: el número todavía no impresiona (pedido de
+   Alan, 29/11/2026) ---------- */
 .fj-count{
-  position:relative;padding:48px 24px 88px;
+  position:relative;padding:36px 24px 52px;
   /* La luz de la fragua se derrama sobre la franja del contador. */
   background:radial-gradient(ellipse 50% 60% at 50% 0%, rgba(255,140,40,.10), rgba(18,16,14,0) 70%), var(--fj-bg-2);
   border-top:1px solid var(--fj-line);border-bottom:1px solid var(--fj-line);
 }
-.fj-count-inner{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px 64px;}
+.fj-count-inner{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px 48px;}
 .fj-count-num{
   font-family:var(--fj-display);font-weight:700;
-  font-size:clamp(112px, 16vw, 232px);line-height:.86;letter-spacing:-.02em;
+  font-size:clamp(84px, 9vw, 136px);line-height:.86;letter-spacing:-.02em;
   font-variant-numeric:tabular-nums;min-width:3ch;text-align:center;
   /* Con line-height < 1 la caja termina antes que las curvas de los dígitos y
      background-clip:text las recortaba planas: se le da aire sin mover nada. */
   padding:.06em 0 .12em;margin:-.06em 0 -.12em;
 }
 .fj-count-num.is-done{animation:fjShine 6s linear infinite, fjFlare 1.6s var(--fj-ease) 1;}
-.fj-count-text{display:flex;flex-direction:column;gap:18px;max-width:540px;}
+.fj-count-text{display:flex;flex-direction:column;gap:12px;max-width:520px;}
 .fj-count-label{
   margin:0;font-family:var(--fj-display);font-weight:600;
-  font-size:clamp(30px, 3.4vw, 46px);line-height:1.06;text-transform:uppercase;text-wrap:balance;
+  font-size:clamp(22px, 2.3vw, 32px);line-height:1.06;text-transform:uppercase;text-wrap:balance;
 }
 .fj-count-note{margin:0;font-size:16px;line-height:1.6;color:var(--fj-muted);}
 
@@ -222,23 +231,23 @@ body:has(.fj){background:#0E0D0C;}
 }
 
 /* ---------- Notebooks de pantalla baja (1366x768, 1280x720 y la barra del
-   navegador encima): el título y el número se ajustan a la altura para que el
-   contador entre entero en la primera pantalla. ---------- */
+   navegador encima): el titular y el número se ajustan a la altura para que
+   el hero entre entero en la primera pantalla. ---------- */
 @media (min-width: 861px) and (max-height: 820px){
-  .fj-hero{padding:48px 24px 64px;}
-  .fj-hero-inner{gap:18px;}
-  .fj-hero h1{font-size:clamp(36px, min(5.2vw, 9.5vh), 76px);}
-  .fj-count{padding-top:36px;}
-  .fj-count-num{font-size:clamp(112px, min(16vw, 27vh), 232px);}
+  .fj-hero{padding:48px 24px 60px;}
+  .fj-hero-inner{gap:20px;}
+  .fj-hero h1{font-size:clamp(36px, min(5.8vw, 11vh), 88px);}
+  .fj-count{padding:28px 24px 44px;}
+  .fj-count-num{font-size:clamp(84px, min(9vw, 17vh), 136px);}
 }
 
 /* ---------- Celular y tablet ---------- */
 @media (max-width: 860px){
   .fj-header-row{padding:10px 16px;gap:10px;}
   .fj-actions .fj-btn{padding:0 14px;font-size:12px;}
-  .fj-hero{padding:48px 20px 48px;}
+  .fj-hero{padding:48px 20px 48px;min-height:calc(100vh - 64px);min-height:calc(100svh - 64px);}
   .fj-hero-inner{gap:20px;}
-  .fj-count{padding:40px 20px 64px;}
+  .fj-count{padding:32px 20px 48px;}
   .fj-count-inner{flex-direction:column;text-align:center;}
   .fj-count-text{align-items:center;}
   .fj-how{padding:80px 20px;}
