@@ -27,6 +27,8 @@ const GuardadosPage = lazy(() => import("./pages/GuardadosPage").then((m) => ({ 
 const MensajesPage = lazy(() => import("./pages/MensajesPage").then((m) => ({ default: m.MensajesPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })));
 const SeguridadPage = lazy(() => import("./pages/SeguridadPage").then((m) => ({ default: m.SeguridadPage })));
+// Página pública del link de baja de la invitación por mail (sin login).
+const BajaPage = lazy(() => import("./pages/BajaPage").then((m) => ({ default: m.BajaPage })));
 
 // Sin esta configuración, React Query trata todos los datos como "vencidos"
 // al instante (staleTime: 0 es el default): cada vez que se cambia de
@@ -79,6 +81,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<RootRoute />} />
         <Route path="/suspendido" element={<SuspendedPage />} />
+        <Route path="/baja" element={<BajaPage />} />
         <Route element={<AppShell />}>
           <Route path="/buscar" element={<BuscarPage />} />
           <Route path="/guardados" element={<GuardadosPage />} />

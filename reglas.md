@@ -1258,6 +1258,88 @@ y la consulta para ver cuántos completaron el perfil después del mail
 quedaron en el Escritorio de Alan ("Recordatorios por mail"). Para frenarlo:
 `select cron.unschedule('recordatorio-perfil');`.
 
+## Invitación por mail a clientes de la tienda
+
+**Contexto (30/11/2026)**: Bruno pasó la lista de clientes de la tienda
+online (8.157 mails distintos, sacados del export de ventas de Tiendanube)
+para invitarlos a la comunidad. Se decidió mandarla **desde la comunidad** y
+de a poco, hasta 20 por día, para ir midiendo cómo responde la gente.
+
+**Qué se armó** ([supabase/invitacion-clientes.sql](supabase/invitacion-clientes.sql)
+y la página `/baja` del sitio): el mismo esquema que el recordatorio de
+perfil (pg_cron + extensión `http` + Resend), pero con **un mail por
+llamada** en vez del endpoint batch, para que una dirección rechazada no
+frene al resto.
+
+**Reglas**:
+- Hasta 20 por día (`tope_diario`). Sumando los recordatorios de perfil de
+  las últimas 24 h, nunca más de 60 (`tope_combinado`), para no dejar sin
+  cupo diario de Resend a los avisos de mensajes nuevos.
+- Solo de 9 a 21, hora argentina. Un solo mail por persona. Primero los que
+  más compraron (columna `compras`).
+- Se saltea a quien ya tiene cuenta (mismo mail en `auth.users`) y a quien
+  se dio de baja.
+- Remitente `invitaciones@comunidadmetalesjulio.com.ar`, distinto de
+  `notificaciones@` (el de los avisos). Asunto "Te invitamos a la Comunidad
+  Metales Julio", sin "Publicidad" por decisión explícita: es una invitación
+  a algo gratis, no una venta. Va sin casilla de "Responder a", también
+  por decisión explícita. Como el dominio de la comunidad no recibe mails,
+  si alguien contesta, la respuesta rebota; para darse de baja está el link.
+  Si algún día hace falta una casilla, se carga en
+  `invitaciones_config.responder_a`.
+- El pie dice por qué le llega a cada uno ("porque compraste en Metales
+  Julio"), trae el link de baja y la transcripción del art. 27 inc. 3 de la
+  Ley 25.326 y del párrafo 3 del art. 27 del Decreto 1558/01 (Disposición
+  4/2009 de la DNPDP).
+- **Baja**: cada fila tiene un `token` (uuid al azar) y el link lleva a
+  `/baja?t=<token>`. Esa página llama a `registrar_baja_invitacion(t)`, que
+  es `security definer` y se puede llamar sin login: solo marca `baja_at` y
+  no devuelve datos. La baja se registra apenas se abre la página, sin otro
+  click. Cada mail lleva además el encabezado `List-Unsubscribe`.
+- **Freno automático**: en cada corrida se consulta en la API de Resend el
+  `last_event` de hasta 15 envíos. Cada envío se revisa cada 12 h durante 7
+  días, porque las quejas pueden llegar tarde. El freno pone `activo = false`
+  y anota el motivo en dos casos:
+  - una sola queja por spam;
+  - más de 3% de rebotes, a partir de 40 enviados.
+
+  Solo cuenta lo que pasó después del último freno, así que reactivarlo a
+  mano no lo vuelve a frenar por lo mismo.
+
+  Gmail no le avisa a nadie quién marca un mail como spam (ni a Resend ni a
+  nosotros), así que esas quejas no las ve el freno. Ve las mismas quejas
+  que le llegan a Resend.
+- **Sin freno no se manda**. El freno usa la clave de lectura de Vault
+  (`resend_lectura`, con permiso completo, porque la de envío no deja
+  leer). No se manda nada en la corrida si:
+  - falta esa clave;
+  - falla la revisión de los ya enviados;
+  - la clave no pasa la prueba de `problema_clave_lectura()`.
+
+  Esa función llama a `GET /domains` de Resend para comprobar tres cosas:
+  que acepte la clave, que tenga permiso completo y que vea el dominio de
+  la comunidad, o sea, que sea de la misma cuenta que manda. El problema
+  queda anotado en `invitaciones_config.ultimo_error`. El mail de prueba
+  (`enviar_invitaciones('casilla')`) avisa si la clave de lectura funciona.
+- Arranca apagado (`activo = false`) y se enciende a mano.
+
+**Probado antes de subirlo** en un Postgres en memoria (PGlite), con Resend,
+Vault y `auth.users` simulados: 62 chequeos. Cubren:
+- instalación corrida dos veces y permisos;
+- mail de prueba;
+- orden por compras, tope diario y tope combinado;
+- freno por queja y por rebotes, y reactivación;
+- estados de Resend;
+- errores 422 y cortes de red;
+- bajas;
+- clave de lectura mal pegada, de solo envío o de otra cuenta, y revisión
+  fallida, que no mandan nada.
+
+**La lista nunca va al repo**, que es público: se importa en
+`invitaciones_clientes` desde el Table Editor. Los archivos para instalarlo
+(el SQL y la lista) quedaron en el Escritorio de Alan ("Invitacion por
+mail").
+
 ## Próximas ideas (no implementadas, para charlar)
 
 - Paginado real contra el servidor para el feed, si la comunidad crece

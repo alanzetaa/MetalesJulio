@@ -312,6 +312,7 @@ export type Database = {
       admin_listar_super_admins: { Args: Record<string, never>; Returns: AdminSuperAdminRow[] };
       admin_agregar_super_admin: { Args: { target_id: string }; Returns: void };
       admin_quitar_super_admin: { Args: { target_id: string }; Returns: void };
+      registrar_baja_invitacion: { Args: { t: string }; Returns: boolean };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
