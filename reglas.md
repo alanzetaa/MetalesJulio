@@ -1107,8 +1107,8 @@ Hay **dos mecanismos separados**, cada uno cubre lo que el otro no puede:
   — es un malentendido fácil de tener (pasó una vez) pensar que esta
   rutina manda un aviso a la casilla de correo; no lo hace ni lo hizo
   nunca.
-- **GitHub Action** (`.github/workflows/chequeo-semanal.yml`, mismo
-  horario, domingos 23:00 UTC) — chequea que el sitio en vivo
+- **GitHub Action** (`.github/workflows/chequeo-semanal.yml`, domingos
+  20:00 hora Argentina, ver "Horario" más abajo) — chequea que el sitio en vivo
   (`metalesjulio.vercel.app`) responda 200 y le hace un ping a Supabase
   (para que no se pause por inactividad), y **manda un mail de verdad**
   con el resultado vía la API de Resend a `a32386103@gmail.com`.
@@ -1134,6 +1134,17 @@ en un proyecto pausado. Por eso su primer paso vuelve a "habilitarse" por
 la API de GitHub cada semana (`PUT .../workflows/chequeo-semanal.yml/enable`,
 con el token que GitHub le da al workflow, sin secrets nuevos). Ese paso
 tiene `continue-on-error`, así que si falla no frena el resto del chequeo.
+
+**Horario (cambiado en dic-2026)**: el horario programado de GitHub nunca
+cumplió las 20:00 del domingo. Entre septiembre y diciembre de 2026 salió
+siempre tarde, de 1 h 47 min a 11 h 33 min (el del 13/12 llegó el lunes
+14/12 a las 07:33). Ahora lo dispara **n8n** a las 20:00 en punto: el flujo
+"Chequeo semanal (dispara GitHub)" usa `workflow_dispatch` con un token de
+GitHub de permisos mínimos (solo este repo, solo Actions). El `schedule`
+del yml quedó de **respaldo** (domingo 23:00 hora Argentina, o cuando
+GitHub pueda): antes de hacer nada se fija si en las últimas 30 h ya hubo
+una corrida exitosa por `workflow_dispatch`, y si la hubo no manda otro
+mail. Si n8n se cae o vence el token, el mail igual llega, aunque tarde.
 
 ### Avisos de capacidad (cuánto queda de los planes gratuitos)
 

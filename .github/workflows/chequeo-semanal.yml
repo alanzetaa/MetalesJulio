@@ -7,10 +7,17 @@ name: Chequeo semanal de salud
 # verdad, y de paso se manda un mail real con el resultado (la rutina de
 # Claude nunca mandó mails, su reporte solo se veía en la propia web de
 # Claude Code) -- ver reglas.md.
+#
+# HORARIO: el mail lo dispara n8n los domingos a las 20:00 en punto (flujo
+# "Chequeo semanal (dispara GitHub)", por workflow_dispatch). El horario
+# programado de GitHub no sirve para eso: entre sep y dic-2026 salió siempre
+# tarde, de 1 h 47 min a 11 h 33 min (el 14/12 llegó el lunes 07:33). El
+# "schedule" de abajo queda solo de RESPALDO: si n8n ya lo mandó, no manda
+# otro mail (ver el paso "¿Ya salió el de n8n?").
 on:
   schedule:
-    - cron: "0 23 * * 0" # domingos 23:00 UTC = 20:00 hora Argentina
-  workflow_dispatch: # para poder correrlo a mano desde la pestaña Actions
+    - cron: "0 2 * * 1" # respaldo: lunes 02:00 UTC = domingo 23:00 hora Argentina (GitHub lo corre cuando puede)
+  workflow_dispatch: # lo usa n8n a las 20:00, y sirve para correrlo a mano desde la pestaña Actions
 
 jobs:
   chequeo:
@@ -34,8 +41,32 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/chequeo-semanal.yml/enable"
 
+      # Solo en la corrida de respaldo: si en las últimas 30 h ya hubo una
+      # corrida exitosa disparada por n8n (o a mano), no se manda otro mail.
+      # Si la consulta falla, se manda igual: mejor un mail repetido que
+      # ninguno.
+      - name: ¿Ya salió el de n8n?
+        id: ya
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "seguir=si" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          DESDE=$(date -u -d '30 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          N=$(curl -s -f -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/chequeo-semanal.yml/runs?event=workflow_dispatch&status=success&created=%3E%3D$DESDE" \
+            | jq -r '.total_count' || echo "0")
+          if [ "${N:-0}" -gt 0 ] 2>/dev/null; then
+            echo "Ya salió el de n8n ($N corrida/s en las últimas 30 h): no se manda otro mail."
+            echo "seguir=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Chequear que el sitio en vivo cargue bien
         id: sitio
+        if: steps.ya.outputs.seguir == 'si'
         run: |
           # Se chequea el dominio propio, que es por donde entra la gente de
           # verdad. La URL vieja de Vercel sigue funcionando como alias, pero
@@ -46,6 +77,7 @@ jobs:
 
       - name: Ping a Supabase (evita que se pause por inactividad)
         id: supabase
+        if: steps.ya.outputs.seguir == 'si'
         run: |
           RESP=$(curl -s -X POST "https://makuoimgqzquewifvuse.supabase.co/rest/v1/rpc/contar_miembros" \
             -H "apikey: sb_publishable_ITJVX5MCNjZFEKCAgiChlw_niKHYQIm" \
@@ -58,6 +90,7 @@ jobs:
 
       - name: Consultar cuánto se está usando de los límites gratuitos
         id: uso
+        if: steps.ya.outputs.seguir == 'si'
         run: |
           RESP=$(curl -s -X POST "https://makuoimgqzquewifvuse.supabase.co/rest/v1/rpc/uso_plataforma" \
             -H "apikey: sb_publishable_ITJVX5MCNjZFEKCAgiChlw_niKHYQIm" \
@@ -66,6 +99,7 @@ jobs:
           echo "datos=$(echo "$RESP" | tr -d '\n')" >> "$GITHUB_OUTPUT"
 
       - name: Armar y mandar el mail del reporte
+        if: steps.ya.outputs.seguir == 'si'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CODE: ${{ steps.sitio.outputs.codigo }}
