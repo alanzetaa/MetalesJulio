@@ -1320,6 +1320,23 @@ frene al resto.
   Gmail no le avisa a nadie quién marca un mail como spam (ni a Resend ni a
   nosotros), así que esas quejas no las ve el freno. Ve las mismas quejas
   que le llegan a Resend.
+
+  **Aviso por mail cuando frena** (agregado el 14/12/2026): el 03/12 el
+  freno apagó el envío por 2 rebotes de 50 y nadie se enteró hasta 11 días
+  después, porque solo quedaba anotado en la base. Ahora, en el momento en
+  que frena, `avisar_freno_invitaciones()` manda un mail desde
+  `notificaciones@` con el motivo, cuántas se enviaron y cuántas quedan en
+  la cola. Va a las casillas de `invitaciones_config.avisar_a` (separadas
+  por coma), que se cargan aparte desde el SQL Editor y nunca en el repo,
+  porque es público. Avisa una sola vez por freno (apagado, las corridas
+  siguientes no vuelven a frenar). Si el aviso falla, el freno queda puesto
+  igual y el motivo del fallo sale en el resultado de la corrida. Para
+  probarlo sin frenar nada: `select public.probar_aviso_invitaciones();`.
+
+  **Reactivado el 14/12/2026** con `tope_diario` 50 y `tope_combinado` 80
+  (así nunca se pasan los 100 por día de Resend), después de sacar de la
+  cola 28 direcciones cuyo dominio no existe o no recibe mail (revisado por
+  DNS, solo por dominio; quedaron con estado `error`).
 - **Sin freno no se manda**. El freno usa la clave de lectura de Vault
   (`resend_lectura`, con permiso completo, porque la de envío no deja
   leer). No se manda nada en la corrida si:
@@ -1335,7 +1352,8 @@ frene al resto.
 - Arranca apagado (`activo = false`) y se enciende a mano.
 
 **Probado antes de subirlo** en un Postgres en memoria (PGlite), con Resend,
-Vault y `auth.users` simulados: 62 chequeos. Cubren:
+Vault y `auth.users` simulados: 62 chequeos (79 desde que se sumó el aviso
+por mail del freno, el 14/12/2026). Cubren:
 - instalación corrida dos veces y permisos;
 - mail de prueba;
 - orden por compras, tope diario y tope combinado;

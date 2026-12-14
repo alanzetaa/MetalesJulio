@@ -73,6 +73,14 @@ create table if not exists public.invitaciones_config (
 insert into public.invitaciones_config (id) values (1) on conflict (id) do nothing;
 alter table public.invitaciones_config enable row level security;
 revoke all on public.invitaciones_config from anon, authenticated;
+-- A quién avisar por mail cuando el freno apaga el envío (agregado el
+-- 14/12/2026: el 03/12 se frenó por rebotes y nadie se enteró hasta 11 días
+-- después). La casilla NO va en este archivo, porque el repo es público: se
+-- carga aparte desde el SQL Editor con
+--   update public.invitaciones_config set avisar_a = 'casilla@ejemplo.com';
+-- (varias casillas, separadas por coma). Sin casilla cargada, el freno
+-- funciona igual pero no avisa a nadie.
+alter table public.invitaciones_config add column if not exists avisar_a text;
 
 -- Arma el mail (formato de Resend) para un destinatario. El texto es el
 -- mismo que se revisó con Alan; solo cambia el link de baja de cada uno.
@@ -268,6 +276,93 @@ $fn$;
 
 -- Revisa cómo les fue a los ya enviados, aplica el freno y manda la
 -- tanda que corresponda (o un mail de prueba si se le pasa una dirección).
+-- Manda el aviso de que el freno apagó el envío a invitaciones_config.avisar_a.
+-- Nunca corta nada: si no hay casilla o Resend falla, lo devuelve como texto
+-- para que quede en el resultado de la corrida. Con prueba = true manda un
+-- aviso de prueba (ver probar_aviso_invitaciones).
+create or replace function public.avisar_freno_invitaciones(clave text, motivo text, prueba boolean default false)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $fn$
+declare
+  destinos jsonb;
+  resp extensions.http_response;
+  enviadas int;
+  pendientes int;
+  asunto text;
+begin
+  select coalesce(jsonb_agg(trim(c)), '[]'::jsonb) into destinos
+    from public.invitaciones_config cfg,
+         unnest(string_to_array(coalesce(cfg.avisar_a, ''), ',')) c
+   where cfg.id = 1 and trim(c) <> '';
+  if jsonb_array_length(destinos) = 0 then
+    return ' (No se avisó a nadie: falta cargar invitaciones_config.avisar_a.)';
+  end if;
+
+  select count(*) filter (where enviado_at is not null),
+         count(*) filter (where estado = 'pendiente')
+    into enviadas, pendientes
+    from public.invitaciones_clientes;
+  asunto := case when prueba then 'Prueba: aviso de freno de las invitaciones'
+                 else 'Se frenaron las invitaciones por mail' end;
+
+  begin
+    resp := extensions.http((
+      'POST',
+      'https://api.resend.com/emails',
+      array[extensions.http_header('Authorization', 'Bearer ' || clave)],
+      'application/json',
+      jsonb_build_object(
+        'from', 'Comunidad Metales Julio <notificaciones@comunidadmetalesjulio.com.ar>',
+        'to', destinos,
+        'subject', asunto,
+        'text', case when prueba
+          then 'Esto es una prueba: el aviso de freno de las invitaciones funciona. Si el freno apaga el envío, te va a llegar un mail como este con el motivo.'
+          else 'El freno automático apagó el envío de invitaciones a clientes de la tienda.' end
+          || E'\n\nMotivo: ' || motivo
+          || E'\nInvitaciones enviadas hasta ahora: ' || enviadas
+          || E'\nTodavía en la cola: ' || pendientes
+          || case when prueba then '' else
+               E'\n\nNo se manda ninguna más hasta que alguien lo revise y lo vuelva a prender a mano '
+               || '(update public.invitaciones_config set activo = true;). Antes de prenderlo conviene '
+               || 'mirar qué rebotó o quién se quejó, para no arriesgar la cuenta de Resend de la que '
+               || 'dependen los avisos de mensajes y la recuperación de contraseña.' end
+      )::text
+    )::extensions.http_request);
+  exception when others then
+    return ' (No se pudo mandar el aviso: ' || sqlerrm || '.)';
+  end;
+  if resp.status <> 200 then
+    return ' (No se pudo mandar el aviso: Resend respondió ' || resp.status || '.)';
+  end if;
+  return ' Aviso mandado por mail.';
+end
+$fn$;
+
+-- Para probar el aviso sin frenar nada: select public.probar_aviso_invitaciones();
+create or replace function public.probar_aviso_invitaciones()
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $fn$
+declare
+  clave_envio text;
+begin
+  select decrypted_secret into clave_envio
+    from vault.decrypted_secrets
+   where name = 'resend_recordatorios'
+   limit 1;
+  if clave_envio is null then
+    return 'Falta la clave de Resend en Vault (nombre: resend_recordatorios).';
+  end if;
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '30');
+  return 'Prueba.' || public.avisar_freno_invitaciones(clave_envio, 'ninguno (es una prueba).', true);
+end
+$fn$;
+
 create or replace function public.enviar_invitaciones(prueba text default null)
 returns text
 language plpgsql
@@ -414,7 +509,8 @@ begin
     update public.invitaciones_config
        set activo = false, frenado_motivo = 'Alguien marcó la invitación como spam.', frenado_at = now()
      where id = 1;
-    return 'FRENADO: alguien marcó la invitación como spam. No se manda nada más hasta revisarlo.';
+    return 'FRENADO: alguien marcó la invitación como spam. No se manda nada más hasta revisarlo.'
+      || public.avisar_freno_invitaciones(clave_envio, 'alguien marcó la invitación como spam.');
   end if;
   if coalesce(cfg.activo, false) and base >= 40 and rebotados * 100 > base * 3 then
     update public.invitaciones_config
@@ -422,7 +518,9 @@ begin
            frenado_motivo = 'Rebotó más del 3%: ' || rebotados || ' de ' || base || '.',
            frenado_at = now()
      where id = 1;
-    return 'FRENADO: rebotó más del 3% (' || rebotados || ' de ' || base || '). No se manda nada más hasta revisarlo.';
+    return 'FRENADO: rebotó más del 3% (' || rebotados || ' de ' || base || '). No se manda nada más hasta revisarlo.'
+      || public.avisar_freno_invitaciones(clave_envio,
+           'rebotó más del 3% (' || rebotados || ' de ' || base || ' desde que se prendió por última vez).');
   end if;
 
   if not coalesce(cfg.activo, false) then
@@ -546,5 +644,7 @@ $fn$;
 revoke all on function public.enviar_invitaciones(text) from public, anon, authenticated;
 revoke all on function public.problema_clave_lectura(text) from public, anon, authenticated;
 revoke all on function public.mail_invitacion(text, uuid, text) from public, anon, authenticated;
+revoke all on function public.avisar_freno_invitaciones(text, text, boolean) from public, anon, authenticated;
+revoke all on function public.probar_aviso_invitaciones() from public, anon, authenticated;
 revoke all on function public.registrar_baja_invitacion(uuid) from public;
 grant execute on function public.registrar_baja_invitacion(uuid) to anon, authenticated;
