@@ -43,13 +43,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // consulta estaba en vuelo (por ej. cambiando de cuenta rápido en la misma
   // pestaña), se descarta el resultado viejo en vez de pisar el estado actual.
   const sessionTokenRef = useRef(0);
+  // De qué cuenta es el perfil cargado (o en carga). supabase-js vuelve a
+  // avisar SIGNED_IN / TOKEN_REFRESHED con la MISMA cuenta cada vez que se
+  // vuelve a la pestaña o se renueva el token: antes eso recargaba el perfil
+  // con loadingProfile=true, AppShell dejaba de mostrar la página mientras
+  // tanto y se perdía lo que la persona estaba escribiendo (por ejemplo,
+  // "Completá tu perfil" o un mensaje a medio escribir). Con la misma cuenta
+  // ya no se recarga nada; solo refetchProfile() fuerza la recarga.
+  const perfilDeRef = useRef<string | null>(null);
+  // Si la última lectura del perfil falló (por ejemplo, un corte de
+  // conexión), el próximo aviso de la misma cuenta sí la reintenta: si no, la
+  // persona quedaba tratada como "sin perfil" hasta volver a ingresar (al
+  // recargar la página se cierra la sesión).
+  const perfilFallóRef = useRef(false);
 
-  async function cargarPerfilYRol(currentSession: Session | null) {
-    const miToken = ++sessionTokenRef.current;
+  async function cargarPerfilYRol(currentSession: Session | null, { forzar = false } = {}) {
     if (!currentSession) {
+      ++sessionTokenRef.current;
+      perfilDeRef.current = null;
+      perfilFallóRef.current = false;
       setProfile(null);
       setIsSuperAdmin(false);
+      setLoadingProfile(false);
       return;
+    }
+    const userId = currentSession.user.id;
+    if (!forzar && perfilDeRef.current === userId && !perfilFallóRef.current) return;
+    const miToken = ++sessionTokenRef.current;
+    if (perfilDeRef.current !== userId) {
+      // Otra cuenta (por ejemplo, "Ver como" de HQ Metales): nunca mostrar el
+      // perfil de la anterior con la sesión nueva mientras carga.
+      perfilDeRef.current = userId;
+      setProfile(null);
+      setIsSuperAdmin(false);
     }
     setLoadingProfile(true);
     const [profileRes, adminRes] = await Promise.all([
@@ -57,7 +83,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.rpc("es_super_admin"),
     ]);
     if (miToken !== sessionTokenRef.current) return; // una llamada más nueva ya arrancó
-    setProfile(profileRes.data ?? null);
+    perfilFallóRef.current = !!profileRes.error;
+    // Si falló, no se pisa el perfil que ya estaba cargado (un error no
+    // significa "no tiene perfil").
+    if (!profileRes.error) setProfile(profileRes.data ?? null);
     setIsSuperAdmin(!adminRes.error && adminRes.data === true);
     setLoadingProfile(false);
   }
@@ -131,7 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isSuperAdmin,
     enRecuperacion,
     setEnRecuperacion,
-    refetchProfile: () => cargarPerfilYRol(session),
+    refetchProfile: () => cargarPerfilYRol(session, { forzar: true }),
     impersonatingLabel,
     verComo,
     salirDeVerComo,

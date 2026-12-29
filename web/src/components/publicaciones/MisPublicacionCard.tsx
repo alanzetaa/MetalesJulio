@@ -1,3 +1,4 @@
+import { fotosValidas } from "../../utils/fotosValidas";
 import { Link } from "react-router-dom";
 import type { PublicacionRow } from "../../lib/database.types";
 import { FotoPublicacion } from "../ui/FotoPublicacion";
@@ -24,7 +25,7 @@ export function MisPublicacionCard({
   onQuitarFoto,
   onOpenFoto,
 }: MisPublicacionCardProps) {
-  const fotos = item.foto_paths ?? [];
+  const fotos = fotosValidas(item.foto_paths);
   const editable = puedeEditarPublicacion(item.created_at);
 
   return (

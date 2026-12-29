@@ -255,9 +255,18 @@ create policy "delete_own_foto" on storage.objects for delete
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
+-- El bucket es público: las fotos se ven por su dirección sin pasar por
+-- esta policy. Esta policy solo decide quién puede LISTAR/leer objetos por la
+-- API: cada persona, lo suyo (hace falta para borrar o reemplazar sus fotos).
+-- Antes no tenía restricción y sin cuenta se podía listar el bucket entero
+-- (ver reglas.md, "Comunidad abierta").
 drop policy if exists "select_fotos_publicaciones" on storage.objects;
 create policy "select_fotos_publicaciones" on storage.objects for select
-  using (bucket_id = 'publicaciones-fotos');
+  to authenticated
+  using (
+    bucket_id = 'publicaciones-fotos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
 alter table public.publicaciones enable row level security;
 
@@ -310,11 +319,16 @@ drop policy if exists "delete_own_publicaciones" on public.publicaciones;
 -- normal no puede comparar el valor VIEJO contra el NUEVO de cada columna,
 -- solo el trigger tiene acceso a OLD/NEW. También revalida que no se
 -- cuelen insultos al editar, mismo chequeo que ya hace insert_own_publicaciones.
+-- Y la fecha de creación no se puede cambiar (con eso una publicación vieja
+-- volvía a salir arriba del feed y se reabrían los 20 minutos de edición).
 create or replace function public.limitar_edicion_publicacion()
 returns trigger
 language plpgsql
 as $$
 begin
+  if new.created_at is distinct from old.created_at and auth.uid() is not null then
+    raise exception 'No se puede cambiar la fecha de una publicación.';
+  end if;
   if (new.titulo is distinct from old.titulo
       or new.categoria is distinct from old.categoria
       or new.descripcion is distinct from old.descripcion
@@ -348,10 +362,14 @@ create table if not exists public.publicacion_likes (
 
 alter table public.publicacion_likes enable row level security;
 
+-- Cada cuenta lee solo sus propios me gusta (para pintar el corazón lleno).
+-- Antes cualquier cuenta podía leer la tabla entera y saber qué cuenta le dio
+-- me gusta a qué publicación. Los totales salen de las vistas, que cuentan
+-- todos igual.
 drop policy if exists "select_likes" on public.publicacion_likes;
 create policy "select_likes"
   on public.publicacion_likes for select
-  using (true);
+  using (auth.uid() = user_id);
 
 drop policy if exists "insert_own_like" on public.publicacion_likes;
 create policy "insert_own_like"
@@ -380,7 +398,7 @@ create or replace view public.publicaciones_likes_count as
   from public.publicacion_likes
   group by publicacion_id;
 
-revoke all on public.publicaciones_likes_count from anon;
+revoke all on public.publicaciones_likes_count from anon, authenticated;
 grant select on public.publicaciones_likes_count to authenticated;
 
 -- Publicaciones guardadas/favoritas -- a diferencia de los likes, esto SÍ es
@@ -441,10 +459,48 @@ create policy "select_mis_mensajes"
   on public.mensajes for select
   using (auth.uid() = remitente_id or auth.uid() = destinatario_id);
 
+-- Un mensaje siempre tiene una publicación de por medio (decisión del dueño,
+-- 27/12/2026: "nadie le escribe a otro porque sí"). Se puede escribir:
+--   - al autor de una publicación que está a la vista (empezar o seguir una
+--     conversación sobre su trabajo), o
+--   - a quien ya le escribió a uno sobre esa publicación (el autor le
+--     responde al interesado, o se sigue una conversación aunque la
+--     publicación ya se haya borrado).
+-- Antes la base solo pedía que el mensaje tuviera alguna publicación: por la
+-- API se le podía escribir a cualquier cuenta usando una publicación ajena.
+-- Es security definer porque cada cuenta solo puede leer sus propias
+-- publicaciones en la tabla (las de otros las ve por las vistas); solo
+-- responde sí o no.
+create or replace function public.mensaje_con_publicacion_de_por_medio(p_publicacion uuid, p_destinatario uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.publicaciones pub
+    where pub.id = p_publicacion
+      and (
+        (pub.user_id = p_destinatario and pub.deleted_at is null)
+        or exists (
+          select 1 from public.mensajes m
+          where m.publicacion_id = p_publicacion
+            and m.remitente_id = p_destinatario
+            and m.destinatario_id = auth.uid()
+        )
+      )
+  );
+$$;
+
+revoke all on function public.mensaje_con_publicacion_de_por_medio(uuid, uuid) from public, anon;
+grant execute on function public.mensaje_con_publicacion_de_por_medio(uuid, uuid) to authenticated;
+
 -- Mismo requisito de Términos y Condiciones que insert_own_publicaciones
 -- (ver ese comentario) -- el número (">= N") tiene que coincidir con
 -- TERMINOS_VERSION_ACTUAL. También bloquea mensajes con lenguaje ofensivo
--- (ver reglas.md, "Filtro de lenguaje ofensivo").
+-- (ver reglas.md, "Filtro de lenguaje ofensivo"), y pide la publicación de
+-- por medio (ver la función de arriba).
 drop policy if exists "insert_mensajes" on public.mensajes;
 create policy "insert_mensajes"
   on public.mensajes for insert
@@ -457,6 +513,7 @@ create policy "insert_mensajes"
         and p.terminos_version_aceptada >= 2
         and (p.suspendido_hasta is null or p.suspendido_hasta <= now())
     )
+    and public.mensaje_con_publicacion_de_por_medio(publicacion_id, destinatario_id)
   );
 
 -- Límite anti-spam: como mucho 10 CONTACTOS NUEVOS por hora (personas a las
@@ -527,12 +584,15 @@ revoke all on public.mensajes from anon;
 -- publicación, para no tener que exponer profiles.select a cualquiera: el
 -- "where" de acá adentro reemplaza a la RLS de profiles/mensajes (mismo
 -- mecanismo que ya usa comunidad_publicaciones).
+-- El apellido sale solo con la inicial, igual que en el resto de la
+-- comunidad (antes salía completo y alcanzaba con mandarle un mensaje a
+-- alguien para leerlo). HQ Metales lo ve completo en admin_listar_mensajes.
 create or replace view public.mensajes_detalle as
   select
     m.id, m.publicacion_id, m.remitente_id, m.destinatario_id, m.cuerpo, m.created_at, m.leido_at,
     pub.titulo as publicacion_titulo,
-    rem.nombre as remitente_nombre, rem.apellido as remitente_apellido,
-    dest.nombre as destinatario_nombre, dest.apellido as destinatario_apellido,
+    rem.nombre as remitente_nombre, left(btrim(rem.apellido), 1) as remitente_apellido,
+    dest.nombre as destinatario_nombre, left(btrim(dest.apellido), 1) as destinatario_apellido,
     pub.user_id as publicacion_autor_id
   from public.mensajes m
   join public.publicaciones pub on pub.id = m.publicacion_id
@@ -540,7 +600,7 @@ create or replace view public.mensajes_detalle as
   join public.profiles dest on dest.id = m.destinatario_id
   where m.remitente_id = auth.uid() or m.destinatario_id = auth.uid();
 
-revoke all on public.mensajes_detalle from anon;
+revoke all on public.mensajes_detalle from anon, authenticated;
 grant select on public.mensajes_detalle to authenticated;
 
 -- Las reseñas/calificaciones entre miembros se eliminaron por completo de la
@@ -623,14 +683,17 @@ grant select, insert on public.denuncias to authenticated;
 drop function if exists public.admin_stats_contactos_por_dia();
 drop table if exists public.contactos cascade;
 
--- Vista de la comunidad: une cada publicación con los datos públicos de su
--- autor. Nunca incluye dni, cuit ni el email de la cuenta -- **ni la
--- dirección exacta**: solo se expone "provincia" (ej. "CABA"), nunca
+-- Vista de la comunidad para miembros: une cada publicación con los datos
+-- públicos de su autor. Nunca incluye dni, cuit ni el email de la cuenta --
+-- **ni la dirección exacta**: solo se expone "provincia" (ej. "CABA"), nunca
 -- "ubicacion" completa (eso quedó guardando la dirección con calle y altura,
--- que solo debe ver el dueño del perfil y HQ Metales). Se otorga SOLO a
--- "authenticated": un visitante sin cuenta no puede leerla ni por API directa,
--- ni por rubro ni por nada. Tampoco muestra publicaciones de alguien
--- suspendido mientras dure la suspensión.
+-- que solo debe ver el dueño del perfil y HQ Metales). Tampoco whatsapp,
+-- instagram ni contacto_email (sacados en dic-2026: no se muestran desde que
+-- el contacto es solo por mensajería interna, pero seguían viajando por la
+-- API a cualquier cuenta). Se otorga SOLO a "authenticated"; los visitantes
+-- sin cuenta usan comunidad_publicaciones_publica (ver "Comunidad abierta"
+-- más abajo). Tampoco muestra publicaciones de alguien suspendido mientras
+-- dure la suspensión.
 -- Se dropea antes de recrear (en vez de "create or replace") porque Postgres
 -- no permite reordenar/insertar/cambiar columnas en el medio de una vista
 -- existente con "or replace", solo agregar al final.
@@ -645,12 +708,9 @@ create view public.comunidad_publicaciones as
     pub.created_at,
     prof.id as autor_id,
     prof.nombre,
-    prof.apellido,
+    left(btrim(prof.apellido), 1) as apellido,
     prof.provincia,
     prof.ciudad,
-    prof.whatsapp,
-    prof.instagram,
-    prof.contacto_email,
     pub.foto_paths,
     (select count(*) from public.publicacion_likes pl where pl.publicacion_id = pub.id) as likes_count
   from public.publicaciones pub
@@ -658,31 +718,44 @@ create view public.comunidad_publicaciones as
   where pub.deleted_at is null
     and (prof.suspendido_hasta is null or prof.suspendido_hasta < now());
 
-revoke all on public.comunidad_publicaciones from anon;
+revoke all on public.comunidad_publicaciones from anon, authenticated;
 grant select on public.comunidad_publicaciones to authenticated;
 
 -- Mini perfil público por persona (ver reglas.md, "Mini perfil público"):
 -- se accede clickeando el nombre de alguien en un resultado de búsqueda.
 -- Nunca expone dni, cuit, email de cuenta ni la dirección exacta -- mismo
--- criterio que comunidad_publicaciones.
+-- criterio que comunidad_publicaciones. Del apellido, solo la inicial.
+-- IMPORTANTE: solo lectura ("revoke all" también a authenticated). Una vista
+-- de una sola tabla se puede modificar a través de la API, y como corre con
+-- los permisos de su dueño, eso salteaba la seguridad de profiles: hasta
+-- diciembre 2026 cualquier cuenta podía cambiar o borrar perfiles ajenos por
+-- acá, y hasta quedarse con el perfil de otra persona y leer su DNI, mail,
+-- celular y dirección (arreglado en producción el 27/12/2026).
+-- A otra persona solo se llega por una publicación (decisión del dueño,
+-- 27/12/2026): el perfil de quien no tiene ninguna publicación a la vista no
+-- lo ve nadie con cuenta, igual que sin cuenta. Solo HQ Metales ve a todos.
 drop view if exists public.perfil_publico;
 create view public.perfil_publico as
   select
     p.id,
     p.nombre,
-    p.apellido,
+    left(btrim(p.apellido), 1) as apellido,
     p.provincia,
     p.ciudad,
     p.descripcion,
     p.created_at
   from public.profiles p
-  where p.suspendido_hasta is null or p.suspendido_hasta < now();
+  where (p.suspendido_hasta is null or p.suspendido_hasta < now())
+    and exists (
+      select 1 from public.publicaciones pub
+      where pub.user_id = p.id and pub.deleted_at is null
+    );
 
-revoke all on public.perfil_publico from anon;
+revoke all on public.perfil_publico from anon, authenticated;
 grant select on public.perfil_publico to authenticated;
 
--- Conteo público de miembros: lo único visible sin cuenta. Es un número
--- (via una función security definer), nunca filas ni desglose por rubro.
+-- Conteo público de miembros, para la portada. Es un número (via una
+-- función security definer), nunca filas.
 create or replace function public.contar_miembros()
 returns bigint
 language sql
@@ -891,6 +964,261 @@ end;
 $$;
 
 grant execute on function public.admin_suspender_usuario(uuid, timestamptz) to authenticated;
+
+-- La suspensión solo la cambia HQ Metales (la función de arriba). Sin esto,
+-- quien estaba suspendido podía sacársela solo actualizando su propia fila de
+-- profiles por la API (update_own_profile deja tocar cualquier columna de la
+-- fila propia). Desde el SQL Editor (sin usuario) se puede igual.
+create or replace function public.proteger_suspension()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.suspendido_hasta is distinct from old.suspendido_hasta
+     and auth.uid() is not null
+     and not public.es_super_admin() then
+    raise exception 'La suspensión solo la puede cambiar HQ Metales.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_proteger_suspension on public.profiles;
+create trigger trigger_proteger_suspension
+  before update on public.profiles
+  for each row execute function public.proteger_suspension();
+
+-- Las fechas de alta las pone la base, no el navegador. Antes, al crear una
+-- publicación, un mensaje, un me gusta, un guardado, una denuncia o el perfil
+-- por la API se podía elegir la fecha: una publicación con fecha en el futuro
+-- quedaba primera en el feed para siempre (y con los 20 minutos de edición
+-- abiertos), con mensajes "viejos" se salteaba el tope de contactos nuevos
+-- por hora, y una denuncia con fecha de 1970 quedaba al final de la lista de
+-- HQ Metales. En el perfil, además, la fecha de alta ya no se puede cambiar
+-- después. Desde el SQL Editor (sin usuario) se puede igual. El nombre del
+-- trigger hace que corra antes que trigger_limitar_mensajes_nuevos (van por
+-- orden alfabético).
+create or replace function public.fijar_fecha_alta()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then
+      new.created_at := now();
+    elsif new.created_at is distinct from old.created_at then
+      new.created_at := old.created_at;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_fijar_fecha_alta on public.publicaciones;
+create trigger trigger_fijar_fecha_alta
+  before insert on public.publicaciones
+  for each row execute function public.fijar_fecha_alta();
+drop trigger if exists trigger_fijar_fecha_alta on public.mensajes;
+create trigger trigger_fijar_fecha_alta
+  before insert on public.mensajes
+  for each row execute function public.fijar_fecha_alta();
+drop trigger if exists trigger_fijar_fecha_alta on public.publicacion_likes;
+create trigger trigger_fijar_fecha_alta
+  before insert on public.publicacion_likes
+  for each row execute function public.fijar_fecha_alta();
+drop trigger if exists trigger_fijar_fecha_alta on public.publicaciones_guardadas;
+create trigger trigger_fijar_fecha_alta
+  before insert on public.publicaciones_guardadas
+  for each row execute function public.fijar_fecha_alta();
+drop trigger if exists trigger_fijar_fecha_alta on public.denuncias;
+create trigger trigger_fijar_fecha_alta
+  before insert on public.denuncias
+  for each row execute function public.fijar_fecha_alta();
+drop trigger if exists trigger_fijar_fecha_alta on public.profiles;
+create trigger trigger_fijar_fecha_alta
+  before insert or update on public.profiles
+  for each row execute function public.fijar_fecha_alta();
+
+-- Términos y Condiciones: la versión aceptada nunca baja, y la fecha de
+-- aceptación la pone la base.
+--   - Cuando se suba la versión de los Términos, una pestaña que quedó
+--     abierta con el sitio anterior podría, al guardar "Mi perfil", volver a
+--     dejar la versión vieja a quien ya aceptó la nueva, y dejarlo sin poder
+--     publicar ni escribir. No da error (para no trabar el guardado del
+--     perfil): simplemente se queda con la versión más alta y su fecha.
+--   - El sitio manda la hora del navegador en cada guardado de "Mi perfil", y
+--     con eso pisaba la fecha en que la persona aceptó. Ahora la fecha solo
+--     cambia al aceptar una versión más nueva (o al crear el perfil
+--     aceptándolos), y es la hora de la base.
+-- "Mi perfil" guarda con upsert (insert ... on conflict do update): la parte
+-- de insert pone la hora de ahora y, si el perfil ya existía, la parte de
+-- update vuelve a dejar la fecha que tenía. Desde el SQL Editor (sin
+-- usuario) se puede igual.
+create or replace function public.no_bajar_terminos()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is null then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    if coalesce(new.terminos_version_aceptada, 0) > 0 then
+      new.terminos_aceptados_at := now();
+    else
+      new.terminos_aceptados_at := null;
+    end if;
+  elsif coalesce(new.terminos_version_aceptada, 0) < coalesce(old.terminos_version_aceptada, 0) then
+    new.terminos_version_aceptada := old.terminos_version_aceptada;
+    new.terminos_aceptados_at := old.terminos_aceptados_at;
+  elsif coalesce(new.terminos_version_aceptada, 0) = coalesce(old.terminos_version_aceptada, 0) then
+    new.terminos_aceptados_at := old.terminos_aceptados_at;
+  else
+    new.terminos_aceptados_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_no_bajar_terminos on public.profiles;
+create trigger trigger_no_bajar_terminos
+  before insert or update on public.profiles
+  for each row execute function public.no_bajar_terminos();
+
+-- Fotos de cada publicación:
+--   - Solo de la carpeta de su autor ("{user_id}/archivo"). Antes se podía
+--     armar una publicación con las fotos de otra persona, y ahora se ven sin
+--     cuenta.
+--   - Una lista simple de nombres, sin vacíos (NULL) ni listas adentro de la
+--     lista: antes entraban, y con eso se rompía el feed para todos.
+--   - Hasta 3 fotos (el sitio deja subir 2) y nombres de hasta 500 letras.
+-- Solo se controla lo que se agrega (fotos nuevas, o más fotos que antes),
+-- para no trabar la edición de publicaciones viejas. Desde el SQL Editor (sin
+-- usuario) se puede igual.
+create or replace function public.controlar_fotos_publicacion()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_previas text[] := '{}';
+begin
+  if auth.uid() is null then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' then
+    v_previas := coalesce(old.foto_paths, '{}');
+  end if;
+  -- Van en "if" separados: array_position no acepta listas de 2 dimensiones.
+  if array_ndims(new.foto_paths) > 1 then
+    raise exception 'Las fotos de la publicación no son válidas.';
+  end if;
+  if array_position(new.foto_paths, null) is not null then
+    raise exception 'Las fotos de la publicación no son válidas.';
+  end if;
+  if cardinality(new.foto_paths) > 3 and cardinality(new.foto_paths) > cardinality(v_previas) then
+    raise exception 'Las fotos de la publicación no son válidas.';
+  end if;
+  if exists (
+    select 1 from unnest(coalesce(new.foto_paths, '{}'::text[])) as f(p)
+    where not (f.p = any(v_previas))
+      and char_length(f.p) > 500
+  ) then
+    raise exception 'Las fotos de la publicación no son válidas.';
+  end if;
+  if exists (
+    select 1 from unnest(coalesce(new.foto_paths, '{}'::text[])) as f(p)
+    where not (f.p = any(v_previas))
+      and f.p !~ ('^' || new.user_id::text || '/[^/]+$')
+  ) then
+    raise exception 'Solo se pueden usar fotos propias.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_controlar_fotos_publicacion on public.publicaciones;
+create trigger trigger_controlar_fotos_publicacion
+  before insert or update of foto_paths on public.publicaciones
+  for each row execute function public.controlar_fotos_publicacion();
+
+-- Tope de largo de los textos. Antes no había ninguno: con 20 publicaciones
+-- de 1 MB cualquiera hacía pesadísimo el feed, que ahora se ve también sin
+-- cuenta. Los topes son holgados, bastante más de lo que se escribe en el
+-- sitio:
+--   publicaciones: título 300, rubro 100, descripción 5.000;
+--   mensajes: 5.000;
+--   perfil: nombre y apellido 100, "Contanos sobre vos" 5.000 (el sitio
+--     deja 300), ciudad y provincia 200, dirección 500, celular 50,
+--     Instagram 100, email de contacto 320;
+--   denuncias: comentario 5.000.
+-- Va como trigger y no como "check" a propósito: un check se vuelve a
+-- controlar en CUALQUIER cambio de la fila, y una fila vieja más larga ya no
+-- se podría ni borrar (borrar una publicación es un update de deleted_at).
+-- Acá solo se controla el texto que se escribe o se cambia. Rige también
+-- desde el SQL Editor (sin usuario).
+create or replace function public.limitar_largo_textos()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_largo boolean;
+begin
+  -- En cada caso: el texto nuevo, el que había (en un insert, old es null)
+  -- y su tope.
+  if tg_table_name = 'publicaciones' then
+    select bool_or(char_length(t.nuevo) > t.tope and t.nuevo is distinct from t.viejo) into v_largo
+    from (values
+      (new.titulo, old.titulo, 300),
+      (new.categoria, old.categoria, 100),
+      (new.descripcion, old.descripcion, 5000)
+    ) as t(nuevo, viejo, tope);
+  elsif tg_table_name = 'mensajes' then
+    v_largo := char_length(new.cuerpo) > 5000 and new.cuerpo is distinct from old.cuerpo;
+  elsif tg_table_name = 'denuncias' then
+    v_largo := char_length(new.comentario) > 5000 and new.comentario is distinct from old.comentario;
+  elsif tg_table_name = 'profiles' then
+    -- "Mi perfil" guarda con upsert (insert ... on conflict do update). Si el
+    -- perfil ya existe, el control lo hace la parte de update, comparando con
+    -- lo guardado: así un texto viejo que no se tocó no traba el guardado.
+    if tg_op = 'INSERT' and exists (select 1 from public.profiles p where p.id = new.id) then
+      return new;
+    end if;
+    select bool_or(char_length(t.nuevo) > t.tope and t.nuevo is distinct from t.viejo) into v_largo
+    from (values
+      (new.nombre, old.nombre, 100),
+      (new.apellido, old.apellido, 100),
+      (new.descripcion, old.descripcion, 5000),
+      (new.ciudad, old.ciudad, 200),
+      (new.provincia, old.provincia, 200),
+      (new.ubicacion, old.ubicacion, 500),
+      (new.whatsapp, old.whatsapp, 50),
+      (new.instagram, old.instagram, 100),
+      (new.contacto_email, old.contacto_email, 320)
+    ) as t(nuevo, viejo, tope);
+  end if;
+  if v_largo then
+    raise exception 'El texto es demasiado largo.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_limitar_largo_textos on public.publicaciones;
+create trigger trigger_limitar_largo_textos
+  before insert or update on public.publicaciones
+  for each row execute function public.limitar_largo_textos();
+drop trigger if exists trigger_limitar_largo_textos on public.mensajes;
+create trigger trigger_limitar_largo_textos
+  before insert or update on public.mensajes
+  for each row execute function public.limitar_largo_textos();
+drop trigger if exists trigger_limitar_largo_textos on public.denuncias;
+create trigger trigger_limitar_largo_textos
+  before insert or update on public.denuncias
+  for each row execute function public.limitar_largo_textos();
+drop trigger if exists trigger_limitar_largo_textos on public.profiles;
+create trigger trigger_limitar_largo_textos
+  before insert or update on public.profiles
+  for each row execute function public.limitar_largo_textos();
 
 -- Elimina el perfil de un miembro (y en cascada sus publicaciones). OJO: esto
 -- NO elimina la cuenta de autenticación (auth.users) -- eso requiere la
@@ -1104,6 +1432,853 @@ end;
 $$;
 
 grant execute on function public.admin_eliminar_publicacion(uuid) to authenticated;
+
+-- ===== Comunidad abierta + estadísticas (inicio) =====
+
+-- 4) Vistas para visitantes sin cuenta.
+-- Corren con los permisos de su dueño (como comunidad_publicaciones), por eso
+-- pueden leer profiles sin abrir esa tabla: lo único que sale es lo que está
+-- en estos select. NUNCA agregar acá dni, cuit, email, ubicacion, whatsapp,
+-- instagram ni contacto_email. Del apellido sale solo la primera letra (la
+-- misma regla que ya se usaba en pantalla, "Apellido: solo la inicial").
+-- Se ven las mismas publicaciones que ve un miembro (las activas de quien no
+-- está suspendido), sin importar qué versión de los Términos aceptó cada uno:
+-- decisión explícita del dueño (todos los trabajos a la vista desde el primer
+-- día, sin pedir que nadie vuelva a aceptar nada).
+drop view if exists public.comunidad_publicaciones_publica;
+create view public.comunidad_publicaciones_publica as
+  select
+    pub.id,
+    pub.titulo,
+    pub.categoria,
+    pub.descripcion,
+    pub.tipo,
+    pub.created_at,
+    prof.id as autor_id,
+    prof.nombre,
+    left(btrim(prof.apellido), 1) as apellido,
+    prof.provincia,
+    prof.ciudad,
+    pub.foto_paths,
+    (select count(*) from public.publicacion_likes pl where pl.publicacion_id = pub.id) as likes_count
+  from public.publicaciones pub
+  join public.profiles prof on prof.id = pub.user_id
+  where pub.deleted_at is null
+    and (prof.suspendido_hasta is null or prof.suspendido_hasta < now());
+
+revoke all on public.comunidad_publicaciones_publica from anon, authenticated;
+grant select on public.comunidad_publicaciones_publica to anon, authenticated;
+
+-- Perfil público para visitantes: solo de quien tiene al menos una
+-- publicación activa (lo que la persona eligió mostrar). Quien nunca publicó
+-- no aparece, aunque alguien adivine su id.
+drop view if exists public.perfil_publico_publica;
+create view public.perfil_publico_publica as
+  select
+    p.id,
+    p.nombre,
+    left(btrim(p.apellido), 1) as apellido,
+    p.provincia,
+    p.ciudad,
+    p.descripcion
+  from public.profiles p
+  where (p.suspendido_hasta is null or p.suspendido_hasta < now())
+    and exists (
+      select 1 from public.publicaciones pub
+      where pub.user_id = p.id and pub.deleted_at is null
+    );
+
+revoke all on public.perfil_publico_publica from anon, authenticated;
+grant select on public.perfil_publico_publica to anon, authenticated;
+
+-- 5) Registro de visitas.
+-- Un evento por página vista (y por algunas acciones). Sin IP, sin email,
+-- sin nombre y SIN CUENTA: "visitante" es un número al azar que guarda el
+-- navegador, y "sesion" otro que se renueva tras 30 minutos sin actividad.
+-- Las visitas no se asocian a la cuenta de nadie: del evento "ingreso"
+-- (cuando alguien inicia sesión) la base anota solo dos marcas, es_equipo
+-- (si es un súper admin, para no contar al equipo) y cuenta_nueva (si la
+-- cuenta se creó en las últimas 24 horas, para el embudo de visitante a
+-- miembro). Las dos las pone la base, nunca el navegador. perfil_id: qué
+-- perfil se miró (nunca el propio si se está con la cuenta iniciada); si se
+-- borra el perfil, se vacía solo. Todo se borra a los 120 días.
+-- Nadie lo lee por API (sin policies de select, igual que super_admins): solo
+-- admin_estadisticas() lo resume para HQ Metales.
+create table if not exists public.visitas_eventos (
+  id bigint generated always as identity primary key,
+  creado_at timestamptz not null default now(),
+  visitante uuid not null,
+  sesion uuid not null,
+  evento text not null,
+  ruta text,
+  perfil_id uuid references public.profiles (id) on delete set null,
+  detalle text,
+  origen text,
+  referente text,
+  dispositivo text,
+  es_equipo boolean,
+  cuenta_nueva boolean,
+  constraint visitas_eventos_evento_check
+    check (evento in ('vista', 'ingreso', 'sin_cuenta', 'registro_abierto')),
+  constraint visitas_eventos_ruta_check
+    check (ruta is null or char_length(ruta) <= 40),
+  constraint visitas_eventos_detalle_check
+    check (detalle is null or char_length(detalle) <= 20),
+  constraint visitas_eventos_origen_check
+    check (origen is null or origen in ('directo', 'instagram', 'facebook', 'whatsapp', 'google', 'mail', 'otro')),
+  constraint visitas_eventos_referente_check
+    check (referente is null or char_length(referente) <= 100),
+  constraint visitas_eventos_dispositivo_check
+    check (dispositivo is null or dispositivo in ('celular', 'tablet', 'compu'))
+);
+
+create index if not exists visitas_eventos_creado_idx on public.visitas_eventos (creado_at);
+create index if not exists visitas_eventos_visitante_idx on public.visitas_eventos (visitante, creado_at);
+create index if not exists visitas_eventos_equipo_idx on public.visitas_eventos (visitante) where es_equipo;
+create index if not exists visitas_eventos_perfil_idx on public.visitas_eventos (perfil_id) where perfil_id is not null;
+
+alter table public.visitas_eventos enable row level security;
+revoke all on public.visitas_eventos from anon, authenticated;
+do $$
+begin
+  execute format('revoke all on sequence %s from anon, authenticated',
+                 pg_get_serial_sequence('public.visitas_eventos', 'id'));
+end $$;
+
+-- Cuántos eventos se anotaron cada día (hora argentina): es el freno global.
+create table if not exists public.visitas_contador (
+  dia date primary key,
+  eventos integer not null default 0
+);
+
+alter table public.visitas_contador enable row level security;
+revoke all on public.visitas_contador from anon, authenticated;
+
+-- Tope de eventos por día, en un solo lugar (lo usan registrar_evento y
+-- admin_estadisticas). Con el tráfico de hoy son unos pocos cientos por día.
+-- Aunque alguien llegue al tope todos los días a propósito, 5.000 por día
+-- durante 120 días son unos 220 MB (medido); la base pesaba 18 MB en
+-- diciembre de 2026 y el plan gratis permite 500 MB.
+create or replace function public.visitas_tope_diario()
+returns integer
+language sql
+stable
+as $$ select 5000 $$;
+
+revoke all on function public.visitas_tope_diario() from public, anon, authenticated;
+
+-- La única puerta para anotar una visita. Se puede llamar sin cuenta (el
+-- sitio la llama solo, en segundo plano). Nunca devuelve datos ni errores:
+-- lo que no pasa los controles se descarta en silencio.
+-- Frenos, para que nadie pueda llenar la base a propósito:
+--   - como mucho visitas_tope_diario() eventos por día en total;
+--   - como mucho 300 eventos por visitante en 24 horas;
+--   - todo se borra a los 120 días (lo hace el primer evento de cada día).
+-- Todo texto se valida contra una lista o un formato fijo.
+create or replace function public.registrar_evento(
+  p_visitante uuid,
+  p_sesion uuid,
+  p_evento text,
+  p_ruta text default null,
+  p_detalle text default null,
+  p_origen text default null,
+  p_referente text default null,
+  p_dispositivo text default null,
+  p_perfil uuid default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  v_usados integer;
+  v_ruta text;
+  v_referente text;
+  v_perfil uuid;
+  v_dia_nuevo integer;
+begin
+  if p_visitante is null or p_sesion is null or p_evento is null then
+    return;
+  end if;
+  if p_evento not in ('vista', 'ingreso', 'sin_cuenta', 'registro_abierto') then
+    return;
+  end if;
+  -- Un "ingreso" sin sesión iniciada no es un ingreso.
+  if p_evento = 'ingreso' and auth.uid() is null then
+    return;
+  end if;
+
+  -- Freno global. Se lee sin bloquear nada: pasado el tope, ya no se toca la
+  -- base en todo el día.
+  select c.eventos into v_usados from public.visitas_contador c where c.dia = v_hoy;
+  if coalesce(v_usados, 0) >= public.visitas_tope_diario() then
+    return;
+  end if;
+
+  if (
+    select count(*) from public.visitas_eventos e
+    where e.visitante = p_visitante and e.creado_at > now() - interval '24 hours'
+  ) >= 300 then
+    return;
+  end if;
+
+  -- Solo las páginas que existen (la misma lista que normalizarRuta() en
+  -- web/src/lib/visitas.ts).
+  v_ruta := case when p_ruta in ('/', '/buscar', '/guardados', '/publicaciones', '/mensajes', '/perfil',
+                                 '/perfil/:id', '/admin', '/admin/seguridad', '/admin/estadisticas',
+                                 '/suspendido') then p_ruta end;
+  -- Del sitio de donde vino, solo el dominio (sin "https://", ruta ni
+  -- parámetros), y solo letras, números, puntos y guiones.
+  v_referente := lower(coalesce(p_referente, ''));
+  v_referente := regexp_replace(v_referente, '^[a-z][a-z0-9+.-]*://', '');
+  v_referente := split_part(split_part(split_part(v_referente, '/', 1), '?', 1), '#', 1);
+  v_referente := nullif(left(regexp_replace(v_referente, '[^a-z0-9.-]', '', 'g'), 100), '');
+  -- Qué perfil se miró: solo en /perfil/:id, solo si el perfil existe y no
+  -- está suspendido, y nunca el propio.
+  if v_ruta = '/perfil/:id' and p_perfil is distinct from auth.uid() then
+    select p.id into v_perfil from public.profiles p
+    where p.id = p_perfil and (p.suspendido_hasta is null or p.suspendido_hasta <= now());
+  end if;
+
+  begin
+    insert into public.visitas_eventos
+      (visitante, sesion, evento, ruta, perfil_id, detalle, origen, referente, dispositivo, es_equipo, cuenta_nueva)
+    values (
+      p_visitante,
+      p_sesion,
+      p_evento,
+      v_ruta,
+      v_perfil,
+      case when p_evento = 'sin_cuenta' and p_detalle in ('me_gusta', 'guardar', 'mensaje') then p_detalle end,
+      case when p_origen in ('directo', 'instagram', 'facebook', 'whatsapp', 'google', 'mail', 'otro') then p_origen end,
+      v_referente,
+      case when p_dispositivo in ('celular', 'tablet', 'compu') then p_dispositivo end,
+      case when p_evento = 'ingreso' then public.es_super_admin() end,
+      case when p_evento = 'ingreso' then exists (
+        select 1 from auth.users u
+        where u.id = auth.uid() and u.created_at > now() - interval '24 hours'
+      ) end
+    );
+
+    -- El contador solo suma lo que de verdad se anotó.
+    insert into public.visitas_contador (dia, eventos) values (v_hoy, 1)
+    on conflict (dia) do nothing;
+    get diagnostics v_dia_nuevo = row_count;
+    if v_dia_nuevo = 0 then
+      update public.visitas_contador set eventos = eventos + 1 where dia = v_hoy;
+    else
+      -- Primer evento del día: se borra lo que tiene más de 120 días.
+      delete from public.visitas_eventos where creado_at < now() - interval '120 days';
+      delete from public.visitas_contador where dia < v_hoy - 120;
+    end if;
+  exception when others then
+    -- Nunca falla hacia afuera: si algo no se pudo anotar, se pierde ese
+    -- evento y nada más.
+    return;
+  end;
+end;
+$$;
+
+revoke all on function public.registrar_evento(uuid, uuid, text, text, text, text, text, text, uuid) from public;
+grant execute on function public.registrar_evento(uuid, uuid, text, text, text, text, text, text, uuid) to anon, authenticated;
+
+-- 6) Estadísticas para HQ Metales (sección "Estadísticas"). Devuelve todo en
+-- un solo JSON para que la pantalla haga un único pedido. Solo súper admins.
+-- p_dias = cuántos días hacia atrás (contando hoy), entre 1 y 90 (el registro
+-- de visitas se guarda 120 días).
+-- Los días se cortan a la medianoche de Argentina.
+-- Las visitas de los navegadores donde alguna vez entró un súper admin no se
+-- cuentan (son del equipo, no de la comunidad).
+create or replace function public.admin_estadisticas(p_dias integer default 30)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  zona constant text := 'America/Argentina/Buenos_Aires';
+  v_dias integer := least(greatest(coalesce(p_dias, 30), 1), 90);
+  v_hoy date := (now() at time zone zona)::date;
+  v_desde_dia date := v_hoy - (v_dias - 1);
+  v_desde timestamptz := v_desde_dia::timestamp at time zone zona;
+  v_visitas jsonb;
+  v_registros jsonb;
+  v_comunidad jsonb;
+  v_invitaciones jsonb := null;
+  v_recordatorios jsonb := null;
+begin
+  if not public.es_super_admin() then
+    raise exception 'No autorizado';
+  end if;
+
+  -- Visitas. "personas" = navegadores distintos (una persona con celular y
+  -- compu cuenta como dos). "con_sesion" = los que iniciaron sesión ese día.
+  -- "equipo" = navegadores donde alguna vez inició sesión un súper admin.
+  with equipo as (
+    select distinct e.visitante
+    from public.visitas_eventos e
+    where e.es_equipo
+  ),
+  ev as (
+    select e.*, (e.creado_at at time zone zona)::date as dia
+    from public.visitas_eventos e
+    where e.creado_at >= v_desde
+      and not exists (select 1 from equipo q where q.visitante = e.visitante)
+  ),
+  por_dia as (
+    select dia,
+           count(distinct visitante) as personas,
+           count(distinct visitante) filter (where evento = 'ingreso') as con_sesion,
+           count(*) filter (where evento = 'vista') as vistas
+    from ev
+    group by dia
+  ),
+  -- Embudo de visitantes NUEVOS: navegadores cuya primera visita de todas cae
+  -- en el período (no tienen nada anotado antes). Se descartan los de
+  -- miembros que ya tenían cuenta (por ejemplo, alguien que entró desde un
+  -- celular nuevo): navegadores donde se inició sesión, pero nunca con una
+  -- cuenta recién creada. "Se registraron" = navegadores nuevos donde se
+  -- inició sesión con una cuenta recién creada (24 horas).
+  primeras as (
+    select ev.visitante, min(ev.creado_at) as primera
+    from ev
+    group by ev.visitante
+    having not exists (
+      select 1 from public.visitas_eventos e
+      where e.visitante = ev.visitante and e.creado_at < v_desde
+    )
+  ),
+  nuevos as (
+    select p.visitante, p.primera
+    from primeras p
+    where not exists (
+      select 1 from public.visitas_eventos e
+      where e.visitante = p.visitante and e.evento = 'ingreso' and not e.cuenta_nueva
+    )
+    or exists (
+      select 1 from public.visitas_eventos e
+      where e.visitante = p.visitante and e.evento = 'ingreso' and e.cuenta_nueva
+    )
+  ),
+  registrados as (
+    select distinct n.visitante
+    from nuevos n
+    join public.visitas_eventos e
+      on e.visitante = n.visitante and e.evento = 'ingreso' and e.cuenta_nueva
+  )
+  select jsonb_build_object(
+    'personas', (select count(distinct visitante) from ev),
+    'con_sesion', (select count(distinct visitante) from ev where evento = 'ingreso'),
+    'sesiones', (select count(distinct sesion) from ev),
+    'vistas', (select count(*) from ev where evento = 'vista'),
+    'tope_diario', public.visitas_tope_diario(),
+    'dias_tope', (
+      select coalesce(jsonb_agg(c.dia order by c.dia), '[]'::jsonb)
+      from public.visitas_contador c
+      where c.dia >= v_desde_dia and c.eventos >= public.visitas_tope_diario()
+    ),
+    'hoy', jsonb_build_object(
+      'personas', (select count(distinct visitante) from ev where dia = v_hoy),
+      'con_sesion', (select count(distinct visitante) from ev where dia = v_hoy and evento = 'ingreso'),
+      'vistas', (select count(*) from ev where dia = v_hoy and evento = 'vista')
+    ),
+    'serie', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'dia', d.dia,
+               'personas', coalesce(a.personas, 0),
+               'con_sesion', coalesce(a.con_sesion, 0),
+               'vistas', coalesce(a.vistas, 0)
+             ) order by d.dia), '[]'::jsonb)
+      from (select v_desde_dia + i as dia from generate_series(0, v_dias - 1) i) d
+      left join por_dia a on a.dia = d.dia
+    ),
+    'origenes', (
+      select coalesce(jsonb_agg(jsonb_build_object('origen', x.origen, 'sesiones', x.n) order by x.n desc, x.origen), '[]'::jsonb)
+      from (select origen, count(distinct sesion) as n from ev where origen is not null group by origen) x
+    ),
+    'referentes', (
+      select coalesce(jsonb_agg(jsonb_build_object('referente', x.referente, 'sesiones', x.n) order by x.n desc, x.referente), '[]'::jsonb)
+      from (
+        select referente, count(distinct sesion) as n
+        from ev where referente is not null
+        group by referente order by n desc, referente limit 10
+      ) x
+    ),
+    'dispositivos', (
+      select coalesce(jsonb_agg(jsonb_build_object('dispositivo', x.dispositivo, 'personas', x.n) order by x.n desc, x.dispositivo), '[]'::jsonb)
+      from (select dispositivo, count(distinct visitante) as n from ev where dispositivo is not null group by dispositivo) x
+    ),
+    'paginas', (
+      select coalesce(jsonb_agg(jsonb_build_object('ruta', x.ruta, 'vistas', x.n) order by x.n desc, x.ruta), '[]'::jsonb)
+      from (
+        select ruta, count(*) as n
+        from ev where evento = 'vista' and ruta is not null
+        group by ruta order by n desc, ruta limit 12
+      ) x
+    ),
+    -- Solo perfiles que existen, ANTES de quedarse con los 10 primeros (así
+    -- un id inventado no puede sacar de la lista a un perfil real).
+    'perfiles', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'id', x.perfil_id, 'nombre', p.nombre, 'apellido', p.apellido, 'personas', x.n
+             ) order by x.n desc, p.nombre), '[]'::jsonb)
+      from (
+        select e.perfil_id, count(distinct e.visitante) as n
+        from ev e
+        where e.evento = 'vista' and e.perfil_id is not null
+          and exists (select 1 from public.profiles p0 where p0.id = e.perfil_id)
+        group by e.perfil_id order by n desc, e.perfil_id limit 10
+      ) x
+      join public.profiles p on p.id = x.perfil_id
+    ),
+    'embudo', jsonb_build_object(
+      'nuevos', (select count(*) from nuevos),
+      'intentaron', (
+        select count(distinct n.visitante) from nuevos n
+        join public.visitas_eventos e on e.visitante = n.visitante and e.evento = 'sin_cuenta'
+      ),
+      'abrieron_registro', (
+        select count(distinct n.visitante) from nuevos n
+        join public.visitas_eventos e on e.visitante = n.visitante and e.evento = 'registro_abierto'
+      ),
+      'se_registraron', (select count(distinct visitante) from registrados),
+      'origenes', (
+        select coalesce(jsonb_agg(jsonb_build_object('origen', y.origen, 'personas', y.n) order by y.n desc, y.origen), '[]'::jsonb)
+        from (
+          select coalesce(o.origen, 'desconocido') as origen, count(*) as n
+          from (select distinct visitante from registrados) r
+          left join lateral (
+            select e.origen from public.visitas_eventos e
+            where e.visitante = r.visitante and e.origen is not null
+            order by e.creado_at, e.id
+            limit 1
+          ) o on true
+          group by coalesce(o.origen, 'desconocido')
+        ) y
+      )
+    )
+  ) into v_visitas;
+
+  -- Cuentas y perfiles (no dependen del registro de visitas: son exactos).
+  -- Cada serie se cuenta de una sola pasada, agrupando por día.
+  select jsonb_build_object(
+    'cuentas_total', (select count(*) from auth.users),
+    'perfiles_total', (select count(*) from public.profiles),
+    'a_medias', (
+      select count(*) from auth.users u
+      where not exists (select 1 from public.profiles p where p.id = u.id)
+    ),
+    'cuentas_periodo', (select count(*) from auth.users where created_at >= v_desde),
+    'perfiles_periodo', (select count(*) from public.profiles where created_at >= v_desde),
+    'serie', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'dia', d.dia,
+               'cuentas', coalesce(c.n, 0),
+               'perfiles', coalesce(pf.n, 0)
+             ) order by d.dia), '[]'::jsonb)
+      from (select v_desde_dia + i as dia from generate_series(0, v_dias - 1) i) d
+      left join (
+        select (u.created_at at time zone zona)::date as dia, count(*) as n
+        from auth.users u where u.created_at >= v_desde group by 1
+      ) c on c.dia = d.dia
+      left join (
+        select (p.created_at at time zone zona)::date as dia, count(*) as n
+        from public.profiles p where p.created_at >= v_desde group by 1
+      ) pf on pf.dia = d.dia
+    )
+  ) into v_registros;
+
+  -- Actividad de la comunidad.
+  select jsonb_build_object(
+    'publicaciones_activas', (select count(*) from public.publicaciones where deleted_at is null),
+    'ofrezco', (select count(*) from public.publicaciones where deleted_at is null and tipo = 'ofrezco'),
+    'busco', (select count(*) from public.publicaciones where deleted_at is null and tipo = 'busco'),
+    'publicaciones_periodo', (select count(*) from public.publicaciones where created_at >= v_desde),
+    'mensajes_periodo', (select count(*) from public.mensajes where created_at >= v_desde),
+    'conversaciones_periodo', (
+      select count(*) from (
+        select distinct publicacion_id, least(remitente_id, destinatario_id), greatest(remitente_id, destinatario_id)
+        from public.mensajes where created_at >= v_desde
+      ) c
+    ),
+    'likes_periodo', (select count(*) from public.publicacion_likes where created_at >= v_desde),
+    'serie_mensajes', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'dia', d.dia,
+               'mensajes', coalesce(m.n, 0)
+             ) order by d.dia), '[]'::jsonb)
+      from (select v_desde_dia + i as dia from generate_series(0, v_dias - 1) i) d
+      left join (
+        select (x.created_at at time zone zona)::date as dia, count(*) as n
+        from public.mensajes x where x.created_at >= v_desde group by 1
+      ) m on m.dia = d.dia
+    ),
+    'rubros', (
+      select coalesce(jsonb_agg(jsonb_build_object('rubro', x.categoria, 'cantidad', x.n) order by x.n desc, x.categoria), '[]'::jsonb)
+      from (
+        select categoria, count(*) as n from public.publicaciones
+        where deleted_at is null group by categoria
+      ) x
+    ),
+    'provincias', (
+      select coalesce(jsonb_agg(jsonb_build_object('provincia', x.provincia, 'cantidad', x.n) order by x.n desc, x.provincia), '[]'::jsonb)
+      from (
+        select coalesce(nullif(btrim(provincia), ''), 'Sin dato') as provincia, count(*) as n
+        from public.profiles
+        group by coalesce(nullif(btrim(provincia), ''), 'Sin dato')
+        order by n desc, provincia limit 12
+      ) x
+    )
+  ) into v_comunidad;
+
+  -- Invitación por mail a clientes (solo si está instalada).
+  if to_regclass('public.invitaciones_clientes') is not null
+     and to_regclass('public.invitaciones_config') is not null then
+    select jsonb_build_object(
+      'activo', c.activo,
+      'frenado_motivo', c.frenado_motivo,
+      'frenado_at', c.frenado_at,
+      'tope_diario', c.tope_diario,
+      'enviadas', (select count(*) from public.invitaciones_clientes where enviado_at is not null),
+      'enviadas_24h', (select count(*) from public.invitaciones_clientes where enviado_at >= now() - interval '24 hours'),
+      'pendientes', (select count(*) from public.invitaciones_clientes where estado = 'pendiente' and baja_at is null),
+      'bajas', (select count(*) from public.invitaciones_clientes where baja_at is not null),
+      'rebotes', (select count(*) from public.invitaciones_clientes where estado = 'rebotado'),
+      'quejas', (select count(*) from public.invitaciones_clientes where estado = 'queja'),
+      'se_sumaron', (
+        select count(*) from public.invitaciones_clientes i
+        where i.enviado_at is not null
+          and exists (
+            select 1 from auth.users u
+            where lower(u.email) = lower(i.email) and u.created_at > i.enviado_at
+          )
+      )
+    ) into v_invitaciones
+    from public.invitaciones_config c
+    where c.id = 1;
+  end if;
+
+  -- Recordatorio de perfil incompleto (solo si está instalado).
+  if to_regclass('public.recordatorios_perfil') is not null then
+    select jsonb_build_object(
+      'enviados', (select count(*) from public.recordatorios_perfil),
+      'personas', (select count(distinct user_id) from public.recordatorios_perfil),
+      'completaron', (
+        select count(*) from (
+          select r.user_id, min(r.enviado_at) as primero
+          from public.recordatorios_perfil r
+          group by r.user_id
+        ) x
+        join public.profiles p on p.id = x.user_id
+        where p.created_at > x.primero
+      )
+    ) into v_recordatorios;
+  end if;
+
+  return jsonb_build_object(
+    'generado_at', now(),
+    'dias', v_dias,
+    'desde', v_desde_dia,
+    'hasta', v_hoy,
+    'visitas', v_visitas,
+    'registros', v_registros,
+    'comunidad', v_comunidad,
+    'invitaciones', v_invitaciones,
+    'recordatorios', v_recordatorios
+  );
+end;
+$$;
+
+revoke all on function public.admin_estadisticas(integer) from public, anon;
+grant execute on function public.admin_estadisticas(integer) to authenticated;
+
+-- ===== Comunidad abierta + estadísticas (fin) =====
+
+-- ===== Contactá a un administrador =====
+-- Consultas con fotos de los miembros a HQ Metales. Ver reglas.md,
+-- "Contactá a un administrador". Lo mismo que
+-- supabase/contacto-administrador.sql (salvo el paso 4, ver ahí).
+
+-- 1) La charla con el administrador.
+-- Una fila por mensaje. usuario_id es SIEMPRE el miembro de la charla (haya
+-- escrito él o le haya contestado HQ); de_admin dice quién escribió. Cada
+-- miembro tiene una sola charla con el administrador.
+create table if not exists public.consultas_admin (
+  id uuid primary key default gen_random_uuid(),
+  usuario_id uuid not null references auth.users (id) on delete cascade,
+  de_admin boolean not null default false,
+  cuerpo text not null,
+  foto_paths text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  leido_at timestamptz
+);
+
+create index if not exists consultas_admin_usuario_idx on public.consultas_admin (usuario_id, created_at);
+
+alter table public.consultas_admin enable row level security;
+
+-- Cada miembro ve solo su charla. HQ Metales la ve por admin_listar_consultas().
+drop policy if exists "select_consulta_propia" on public.consultas_admin;
+create policy "select_consulta_propia"
+  on public.consultas_admin for select
+  to authenticated
+  using (auth.uid() = usuario_id);
+
+-- Escribir: solo en nombre propio, nunca como administrador, con perfil (así
+-- se sabe quién escribe), sin estar suspendido y sin lenguaje ofensivo. A
+-- diferencia de los mensajes, no pide haber aceptado los Términos: es el
+-- canal para consultar justamente eso, o cualquier problema.
+drop policy if exists "insert_consulta_propia" on public.consultas_admin;
+create policy "insert_consulta_propia"
+  on public.consultas_admin for insert
+  to authenticated
+  with check (
+    auth.uid() = usuario_id
+    and not de_admin
+    and not public.contiene_insulto(cuerpo)
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and (p.suspendido_hasta is null or p.suspendido_hasta <= now())
+    )
+  );
+
+-- Marcar como leídas las respuestas de HQ: solo esa columna (no se puede
+-- reescribir ningún mensaje), y solo en la charla propia.
+drop policy if exists "marcar_leida_consulta" on public.consultas_admin;
+create policy "marcar_leida_consulta"
+  on public.consultas_admin for update
+  to authenticated
+  using (auth.uid() = usuario_id and de_admin)
+  with check (auth.uid() = usuario_id and de_admin);
+
+revoke all on public.consultas_admin from anon, authenticated;
+grant select, insert on public.consultas_admin to authenticated;
+grant update (leido_at) on public.consultas_admin to authenticated;
+
+-- Controles de cada mensaje nuevo (de la persona o de HQ):
+--   - La fecha la pone la base, y un mensaje nuevo nunca llega "leído".
+--   - Texto obligatorio, de hasta 5.000 letras (mismo tope que los mensajes).
+--   - Hasta 2 fotos, todas de la carpeta de esa persona en consultas-fotos.
+--   - Como mucho 4 consultas cada 24 horas por persona (las respuestas de
+--     HQ no cuentan), para que nadie llene la carpeta de fotos ni la casilla
+--     de HQ a propósito.
+create or replace function public.controlar_consulta_admin()
+returns trigger
+language plpgsql
+as $$
+declare
+  v_recientes integer;
+begin
+  new.created_at := now();
+  new.leido_at := null;
+  new.foto_paths := coalesce(new.foto_paths, '{}');
+
+  if new.cuerpo is null or btrim(new.cuerpo) = '' then
+    raise exception 'Escribí tu consulta.';
+  end if;
+  if char_length(new.cuerpo) > 5000 then
+    raise exception 'El texto es demasiado largo.';
+  end if;
+
+  -- Van en "if" separados: array_position no acepta listas de 2 dimensiones.
+  if array_ndims(new.foto_paths) > 1 then
+    raise exception 'Las fotos no son válidas.';
+  end if;
+  if array_position(new.foto_paths, null) is not null then
+    raise exception 'Las fotos no son válidas.';
+  end if;
+  if cardinality(new.foto_paths) > 2 then
+    raise exception 'Se pueden mandar hasta 2 fotos por mensaje.';
+  end if;
+  if exists (
+    select 1 from unnest(new.foto_paths) as f(p)
+    where char_length(f.p) > 500
+      or f.p !~ ('^' || new.usuario_id::text || '/[^/]+$')
+  ) then
+    raise exception 'Las fotos no son válidas.';
+  end if;
+
+  if not new.de_admin then
+    select count(*) into v_recientes
+    from public.consultas_admin c
+    where c.usuario_id = new.usuario_id
+      and not c.de_admin
+      and c.created_at > now() - interval '24 hours';
+    if v_recientes >= 4 then
+      raise exception 'Llegaste al límite de 4 consultas en 24 horas. Esperá la respuesta del equipo o probá más tarde.';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trigger_controlar_consulta_admin on public.consultas_admin;
+create trigger trigger_controlar_consulta_admin
+  before insert on public.consultas_admin
+  for each row execute function public.controlar_consulta_admin();
+
+-- 2) Fotos de las consultas: carpeta PRIVADA. Se ven con un link firmado que
+-- vence a la hora, y solo lo pueden pedir la persona (su carpeta) y HQ.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('consultas-fotos', 'consultas-fotos', false, 5242880,
+        array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- ¿La usa algún mensaje? Es security definer porque cada uno solo ve su
+-- propia charla, y HQ tiene que poder contestar sin que se le borre nada que
+-- ya esté en un mensaje. Solo responde sí o no.
+create or replace function public.foto_consulta_en_uso(p_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.consultas_admin c where p_path = any(c.foto_paths));
+$$;
+
+revoke all on function public.foto_consulta_en_uso(text) from public, anon;
+grant execute on function public.foto_consulta_en_uso(text) to authenticated;
+
+-- Subir: cada persona en su carpeta ({user_id}/foto); HQ, en la carpeta de
+-- la persona a la que le contesta. Un solo nivel de carpeta.
+drop policy if exists "consultas_insert_foto" on storage.objects;
+create policy "consultas_insert_foto" on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'consultas-fotos'
+    and array_length(storage.foldername(name), 1) = 1
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.es_super_admin())
+  );
+
+-- Ver (pedir el link firmado): la persona, su carpeta; HQ, todas.
+drop policy if exists "consultas_select_foto" on storage.objects;
+create policy "consultas_select_foto" on storage.objects for select
+  to authenticated
+  using (
+    bucket_id = 'consultas-fotos'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.es_super_admin())
+  );
+
+-- Borrar: solo una foto que no quedó en ningún mensaje (la que se subió
+-- justo antes de un envío que falló). Lo que ya se mandó no se borra.
+drop policy if exists "consultas_delete_foto" on storage.objects;
+create policy "consultas_delete_foto" on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'consultas-fotos'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.es_super_admin())
+    and not public.foto_consulta_en_uso(name)
+  );
+
+-- 3) HQ Metales: todas las consultas (para la tabla "Mensajes de la
+-- comunidad") y la respuesta. El nombre va completo, como en el resto de HQ.
+-- Si a alguien le borraron el perfil, su charla sigue apareciendo (sin nombre).
+create or replace function public.admin_listar_consultas()
+returns table (
+  id uuid,
+  created_at timestamptz,
+  usuario_id uuid,
+  usuario_nombre text,
+  usuario_apellido text,
+  de_admin boolean,
+  cuerpo text,
+  foto_paths text[]
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select c.id, c.created_at, c.usuario_id, p.nombre, p.apellido, c.de_admin, c.cuerpo, c.foto_paths
+  from public.consultas_admin c
+  left join public.profiles p on p.id = c.usuario_id
+  where public.es_super_admin()
+  order by c.created_at desc;
+$$;
+
+revoke all on function public.admin_listar_consultas() from public, anon;
+grant execute on function public.admin_listar_consultas() to authenticated;
+
+-- Contestar: solo a quien ya escribió (HQ no le escribe de la nada a nadie
+-- por acá). Los controles de la tabla (texto, fotos de su carpeta) rigen
+-- igual.
+create or replace function public.admin_responder_consulta(p_usuario uuid, p_cuerpo text, p_foto_paths text[] default '{}')
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_super_admin() then
+    raise exception 'No autorizado.';
+  end if;
+  if not exists (select 1 from public.consultas_admin c where c.usuario_id = p_usuario and not c.de_admin) then
+    raise exception 'Esa persona no le escribió al administrador.';
+  end if;
+  insert into public.consultas_admin (usuario_id, de_admin, cuerpo, foto_paths)
+  values (p_usuario, true, p_cuerpo, coalesce(p_foto_paths, '{}'));
+end;
+$$;
+
+revoke all on function public.admin_responder_consulta(uuid, text, text[]) from public, anon;
+grant execute on function public.admin_responder_consulta(uuid, text, text[]) to authenticated;
+
+-- 4) Aviso por mail (Edge Function notificar-consulta). El trigger se arma
+-- copiando el de las denuncias, que ya funciona (ver reglas.md): así la
+-- dirección y la clave del pedido no quedan escritas en ningún archivo. En una
+-- base nueva todavía no hay avisos por mail: se avisa y se sigue (hay que
+-- crear primero el de denuncias y volver a correr esto, o correr
+-- supabase/contacto-administrador.sql).
+do $$
+declare
+  v_def text;
+  v_nueva text;
+begin
+  if exists (
+    select 1 from pg_trigger t
+    where t.tgrelid = 'public.consultas_admin'::regclass and not t.tgisinternal
+      and pg_get_triggerdef(t.oid) like '%/functions/v1/notificar-consulta%'
+  ) then
+    return;
+  end if;
+
+  select pg_get_triggerdef(t.oid) into v_def
+  from pg_trigger t
+  where t.tgrelid = 'public.denuncias'::regclass and not t.tgisinternal
+    and pg_get_triggerdef(t.oid) like '%/functions/v1/notificar-denuncia%'
+  order by t.tgname
+  limit 1;
+
+  if v_def is null then
+    raise notice 'Falta el aviso por mail de las consultas al administrador: primero hay que crear el de las denuncias.';
+    return;
+  end if;
+
+  v_nueva := regexp_replace(v_def, '^CREATE TRIGGER ("[^"]+"|\S+) ', 'CREATE TRIGGER "notificar-consulta" ');
+  v_nueva := replace(v_nueva, ' ON public.denuncias ', ' ON public.consultas_admin ');
+  v_nueva := replace(v_nueva, '/functions/v1/notificar-denuncia', '/functions/v1/notificar-consulta');
+
+  if v_nueva is null
+    or v_nueva not like 'CREATE TRIGGER "notificar-consulta" %'
+    or v_nueva not like '% ON public.consultas_admin %'
+    or v_nueva not like '%/functions/v1/notificar-consulta%'
+    or v_nueva like '%denuncia%'
+  then
+    raise exception 'No se pudo armar el aviso por mail de las consultas.';
+  end if;
+
+  execute v_nueva;
+end $$;
+
+-- ===== Contactá a un administrador (fin) =====
 
 -- Después de correr todo lo de arriba, para convertir a alguien en súper
 -- admin: que se registre normalmente en el sitio con su email, y después

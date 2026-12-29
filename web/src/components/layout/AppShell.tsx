@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import logoIcon from "../../assets/logo-icon.png";
 import { useAuth } from "../../context/AuthContext";
@@ -10,8 +10,91 @@ import { useToast } from "../../context/ToastContext";
 import { capitalizarNombre } from "../../utils/format";
 import { isSuspended } from "../../utils/suspension";
 import { supabase } from "../../lib/supabaseClient";
+import { esRutaPublica } from "../../utils/rutasPublicas";
+import { borrarBusqueda, borrarVolverA, guardarVolverA } from "../../utils/volverA";
 import { Sidebar } from "./Sidebar";
+import { VisitanteShell } from "./VisitanteShell";
 import { Icono } from "../ui/Icono";
+
+/**
+ * Layout de todas las páginas de adentro de la comunidad. Sin sesión, solo
+ * "Buscar en la comunidad" y los perfiles públicos se pueden ver (modo
+ * visitante, ver VisitanteShell y reglas.md, "Comunidad abierta"); el resto
+ * manda a la portada como siempre.
+ */
+export function AppShell() {
+  const { session, loadingSession, profile, loadingProfile, impersonatingLabel } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Quien se suma o ingresa desde el modo visitante se queda en la página
+  // donde estaba (la portada, en cambio, lo mandaba a /buscar o /perfil). La
+  // excepción es quien todavía no tiene perfil: va a completarlo, igual que
+  // desde la portada, y al terminar vuelve a esta página (utils/volverA.ts).
+  const eraVisitanteRef = useRef(false);
+  const visitante = !loadingSession && !session && esRutaPublica(pathname);
+  // Mientras se cierra la sesión no se muestra nada: sin esto, en /buscar o en
+  // un perfil se veía por un instante el encabezado de visitante antes de
+  // llegar a la portada (la sesión se borra antes de que termine el navigate,
+  // que React Router hace "en transición").
+  const [saliendo, setSaliendo] = useState(false);
+
+  useEffect(() => {
+    if (visitante) eraVisitanteRef.current = true;
+  }, [visitante]);
+
+  useEffect(() => {
+    if (!session || loadingProfile || !eraVisitanteRef.current) return;
+    eraVisitanteRef.current = false;
+    if (!profile) {
+      guardarVolverA(pathname);
+      navigate("/perfil", { replace: true });
+    }
+  }, [session, loadingProfile, profile, navigate, pathname]);
+
+  // Con sesión y perfil, la página a la que volver ya no sirve: quien ingresó
+  // por email desde el modo visitante se queda donde estaba (LoginModal la
+  // había anotado igual), y si no, quedaba guardada y podía aparecer de
+  // sorpresa en un ingreso posterior. La vuelta de Google no pasa por acá: cae
+  // en la portada, y RootRoute la lee antes de que se monte AppShell.
+  // PerfilPage, por su parte, la lee antes de recargar el perfil.
+  useEffect(() => {
+    if (session && profile && !loadingProfile) borrarVolverA();
+  }, [session, profile, loadingProfile]);
+
+  // "Salir" lleva a la portada. Antes alcanzaba con cerrar la sesión (sin
+  // sesión toda la app mandaba a "/"), pero ahora "Buscar en la comunidad" y
+  // los perfiles se ven también sin cuenta: sin este navigate, la persona se
+  // quedaba en la misma página, en modo visitante, y parecía que no había
+  // salido. signOut avisa el cierre de sesión antes de terminar, así que
+  // cuando se navega la portada ya ve la sesión cerrada.
+  // Durante el "Ver como" de HQ Metales se cierra solo esta pestaña (scope
+  // "local"): el cierre normal ("global") cerraría también las sesiones de la
+  // persona que se está mirando en todos sus dispositivos.
+  // Al terminar se vacía la caché de React Query: si no, lo que se había
+  // cargado con la cuenta (por ejemplo, DNI y emails de HQ Metales) seguía en
+  // memoria cuando la pestaña pasa a modo visitante.
+  async function salir() {
+    setSaliendo(true);
+    borrarVolverA();
+    // Y lo que quedó guardado de una búsqueda sin cuenta: que no le aparezca
+    // a la próxima persona que ingrese en esta pestaña.
+    borrarBusqueda();
+    try {
+      await supabase.auth.signOut(impersonatingLabel ? { scope: "local" } : undefined);
+    } finally {
+      queryClient.clear();
+      navigate("/", { replace: true });
+    }
+  }
+
+  if (loadingSession) return null;
+  if (!session) {
+    if (saliendo) return null;
+    return esRutaPublica(pathname) ? <VisitanteShell /> : <Navigate to="/" replace />;
+  }
+  return <MiembroShell onSalir={salir} />;
+}
 
 /**
  * Layout de la app logueada: topbar + sidebar + <Outlet/>. Cada página
@@ -19,7 +102,7 @@ import { Icono } from "../ui/Icono";
  * 960px; HQ Metales y Seguridad usan su propio wrapper más ancho) — por eso
  * acá no se envuelve el Outlet en .app-content-inner globalmente.
  */
-export function AppShell() {
+function MiembroShell({ onSalir }: { onSalir: () => Promise<void> }) {
   const { session, loadingSession, profile, loadingProfile, impersonatingLabel, salirDeVerComo } = useAuth();
   const { unreadCount } = useUnreadCount();
   useHeartbeat();
@@ -37,6 +120,9 @@ export function AppShell() {
     await salirDeVerComo();
     navigate("/admin");
   }
+
+  // "Salir" está en AppShell (ver el comentario de salir() ahí).
+  const salir = onSalir;
   // Avisa una sola vez por sesión (no en cada poll de 30s) si hay mensajes
   // sin leer al entrar -- ver reglas.md ("Notificaciones de mensajes nuevos").
   const yaAvisadoRef = useRef(false);
@@ -47,7 +133,10 @@ export function AppShell() {
     showToast(`Tenés ${unreadCount} mensaje${unreadCount === 1 ? "" : "s"} nuevo${unreadCount === 1 ? "" : "s"}.`);
   }, [unreadCount, showToast]);
 
-  if (loadingSession || loadingProfile) return null;
+  // Solo mientras no hay ningún perfil cargado: si ya hay uno (por ejemplo,
+  // al recargarlo después de guardar "Mi perfil"), la página sigue montada y
+  // no se pierde lo que se estaba escribiendo.
+  if (loadingSession || (loadingProfile && !profile)) return null;
   if (!session) return <Navigate to="/" replace />;
   if (isSuspended(profile)) return <Navigate to="/suspendido" replace />;
 
@@ -86,7 +175,7 @@ export function AppShell() {
             <span className="auth-greeting">
               Hola{profile ? `, ${capitalizarNombre(profile.nombre)}` : ""}
             </span>
-            <button type="button" className="btn btn-dark" id="logoutBtn" onClick={() => void supabase.auth.signOut()}>
+            <button type="button" className="btn btn-dark" id="logoutBtn" onClick={() => void salir()}>
               Salir
             </button>
             <button
@@ -103,7 +192,7 @@ export function AppShell() {
       <div className="app-shell">
         <Sidebar
           unreadCount={unreadCount}
-          onSalir={() => void supabase.auth.signOut()}
+          onSalir={() => void salir()}
           mobileOpen={mobileMenuOpen}
           onNavigate={() => setMobileMenuOpen(false)}
         />

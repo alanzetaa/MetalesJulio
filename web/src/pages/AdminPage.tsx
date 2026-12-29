@@ -28,7 +28,9 @@ import { AdminStatsRow } from "../components/admin/AdminStatsRow";
 import { SuspendModal } from "../components/admin/SuspendModal";
 import { ResponderDenunciaModal } from "../components/admin/ResponderDenunciaModal";
 import { EnLineaModal } from "../components/admin/EnLineaModal";
+import { consultasSinResponder, juntarMensajesYConsultas } from "../utils/consultas";
 import type {
+  AdminConsultaRow,
   AdminDenunciaRow,
   AdminMensajeRow,
   AdminMiembroRow,
@@ -40,6 +42,7 @@ interface AdminDashboardData {
   mensajes: AdminMensajeRow[];
   publicaciones: AdminPublicacionRow[];
   denuncias: AdminDenunciaRow[];
+  consultas: AdminConsultaRow[];
 }
 
 const QUERY_KEY = ["adminDashboard"];
@@ -73,23 +76,34 @@ export function AdminPage() {
   const { data, isLoading } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: async (): Promise<AdminDashboardData> => {
-      const [membersRes, mensajesRes, publicacionesRes, denunciasRes] = await Promise.all([
+      const [membersRes, mensajesRes, publicacionesRes, denunciasRes, consultasRes] = await Promise.all([
         supabase.rpc("admin_listar_miembros"),
         supabase.rpc("admin_listar_mensajes"),
         supabase.rpc("admin_listar_publicaciones"),
         supabase.rpc("admin_listar_denuncias"),
+        // "Contactá a un administrador": van en la misma tabla de mensajes.
+        // Si la función todavía no existe (el sitio se publica unos minutos
+        // antes de correr el SQL), simplemente no hay consultas.
+        supabase.rpc("admin_listar_consultas"),
       ]);
       return {
         members: membersRes.data ?? [],
         mensajes: mensajesRes.data ?? [],
         publicaciones: publicacionesRes.data ?? [],
         denuncias: denunciasRes.data ?? [],
+        consultas: consultasRes.data ?? [],
       };
     },
   });
 
   const members = useMemo(() => data?.members ?? [], [data]);
   const mensajes = useMemo(() => data?.mensajes ?? [], [data]);
+  const consultas = useMemo(() => data?.consultas ?? [], [data]);
+  // Lo que muestra (y exporta) la tabla "Mensajes de la comunidad": los
+  // mensajes entre miembros y las consultas al administrador, juntos. La
+  // tarjeta "Mensajes" sigue contando solo los mensajes entre miembros.
+  const filasMensajes = useMemo(() => juntarMensajesYConsultas(mensajes, consultas), [mensajes, consultas]);
+  const consultasPendientes = useMemo(() => consultasSinResponder(consultas).size, [consultas]);
   const publicaciones = useMemo(() => data?.publicaciones ?? [], [data]);
 
   const filteredSortedMembers = useMemo(() => {
@@ -98,8 +112,8 @@ export function AdminPage() {
   }, [members, memberSearch, sort]);
 
   const filteredMensajes = useMemo(
-    () => mensajes.filter((m) => matchesAdminMensajesSearch(m, mensajesSearch)),
-    [mensajes, mensajesSearch]
+    () => filasMensajes.filter((m) => matchesAdminMensajesSearch(m, mensajesSearch)),
+    [filasMensajes, mensajesSearch]
   );
 
   const filteredSortedPublicaciones = useMemo(() => {
@@ -237,7 +251,7 @@ export function AdminPage() {
   }
 
   function handleExportMensajes() {
-    const { headers, filas } = buildMensajesCsv(mensajes);
+    const { headers, filas } = buildMensajesCsv(filasMensajes);
     descargarCsv(`mensajes-metales-julio-${new Date().toISOString().slice(0, 10)}.csv`, headers, filas);
   }
 
@@ -278,6 +292,11 @@ export function AdminPage() {
 
       <div className="section-head" style={{ marginTop: 32, gap: 12, justifyContent: "flex-start", alignItems: "center" }}>
         <h3 style={{ margin: 0, whiteSpace: "nowrap" }}>Mensajes de la comunidad</h3>
+        {consultasPendientes > 0 && (
+          <span className="admin-badge-sin-responder" style={{ whiteSpace: "nowrap" }}>
+            {consultasPendientes === 1 ? "1 consulta sin responder" : `${consultasPendientes} consultas sin responder`}
+          </span>
+        )}
         <div className="field" style={{ width: "100%", maxWidth: 420 }}>
           <input
             type="text"
@@ -291,7 +310,12 @@ export function AdminPage() {
         </button>
       </div>
 
-      <AdminMensajesTable mensajes={filteredMensajes} todosLosMensajes={mensajes} />
+      <AdminMensajesTable
+        mensajes={filteredMensajes}
+        todosLosMensajes={mensajes}
+        consultas={consultas}
+        onConsultaRespondida={refetch}
+      />
 
       <div className="section-head" style={{ marginTop: 32, gap: 12, justifyContent: "flex-start", alignItems: "center" }}>
         <h3 style={{ margin: 0, whiteSpace: "nowrap" }}>Publicaciones de la comunidad</h3>

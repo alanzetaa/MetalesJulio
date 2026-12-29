@@ -73,6 +73,14 @@ export function Sidebar({ unreadCount, onSalir, mobileOpen, onNavigate }: Sideba
           </NavLink>
         )}
         {isSuperAdmin && (
+          <NavLink to="/admin/estadisticas" className={adminNavItemClass} onClick={onNavigate}>
+            <span className="app-nav-icon">
+              <Icono nombre="estadisticas" />
+            </span>
+            Estadísticas
+          </NavLink>
+        )}
+        {isSuperAdmin && (
           <NavLink to="/admin/seguridad" className={adminNavItemClass} onClick={onNavigate}>
             <span className="app-nav-icon">
               <Icono nombre="candado" />

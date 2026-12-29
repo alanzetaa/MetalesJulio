@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
@@ -17,6 +17,7 @@ import { perfilSchema, type PerfilFormValues } from "../components/perfil/perfil
 import { TerminosModal } from "../components/perfil/TerminosModal";
 import { TERMINOS_VERSION_ACTUAL } from "../constants/terminos";
 import { Icono } from "../components/ui/Icono";
+import { borrarVolverA, leerVolverA } from "../utils/volverA";
 
 export function PerfilPage() {
   const { session, profile, loadingProfile, refetchProfile } = useAuth();
@@ -27,6 +28,7 @@ export function PerfilPage() {
     register,
     handleSubmit,
     setValue,
+    getValues,
     watch,
     reset,
     formState: { errors, isSubmitting },
@@ -81,6 +83,10 @@ export function PerfilPage() {
   // en el futuro se sube TERMINOS_VERSION_ACTUAL, esto vuelve a false solo
   // (ver reglas.md, "Términos y Condiciones").
   const yaAceptoVersionActual = profile?.terminos_version_aceptada === TERMINOS_VERSION_ACTUAL;
+  // Aceptó una versión anterior (no es alguien que nunca aceptó nada): se le
+  // explica por qué la casilla volvió a aparecer destildada.
+  const versionAceptada = profile?.terminos_version_aceptada ?? 0;
+  const terminosCambiaron = versionAceptada > 0 && versionAceptada < TERMINOS_VERSION_ACTUAL;
 
   useEffect(() => {
     if (!profile) return;
@@ -111,15 +117,27 @@ export function PerfilPage() {
   // profiles): si entró con Google, precarga nombre/apellido con lo que
   // Google ya nos dio, en vez de dejar el campo en blanco -- sigue siendo
   // editable antes de guardar.
+  // Una sola vez y solo en campos vacíos: el objeto session cambia cada vez
+  // que supabase-js renueva el token (por ejemplo, al volver a la pestaña), y
+  // antes eso volvía a pisar el nombre que la persona ya había corregido.
+  const precargaGoogleHechaRef = useRef(false);
   useEffect(() => {
-    if (loadingProfile || profile || !session) return;
+    if (precargaGoogleHechaRef.current || loadingProfile || profile || !session) return;
+    precargaGoogleHechaRef.current = true;
     const { nombre, apellido } = nombreApellidoDesdeGoogle(session);
-    if (nombre) setValue("nombre", nombre);
-    if (apellido) setValue("apellido", apellido);
-  }, [session, profile, loadingProfile, setValue]);
+    if (nombre && !getValues("nombre")) setValue("nombre", nombre);
+    if (apellido && !getValues("apellido")) setValue("apellido", apellido);
+  }, [session, profile, loadingProfile, setValue, getValues]);
+
+  // Una sugerencia sin ciudad ni provincia no sirve como ciudad (y nunca se
+  // usa el texto completo de Nominatim, que puede traer calle y altura: la
+  // ciudad se ve en público). Ver formatCiudadSugerencia.
+  const ciudadSugerenciasValidas = ciudadSuggestions.filter((s) => formatCiudadSugerencia(s) !== "");
 
   function elegirSugerenciaCiudad(s: NominatimResult) {
-    setValue("ciudad", formatCiudadSugerencia(s));
+    const ciudad = formatCiudadSugerencia(s);
+    if (!ciudad) return;
+    setValue("ciudad", ciudad);
     setProvincia(s.address?.state ?? null);
     setCiudadValidada(true);
     setCiudadSuggOpen(false);
@@ -128,12 +146,16 @@ export function PerfilPage() {
   // Al elegir una dirección, la ciudad se completa sola con el mismo
   // resultado de Nominatim (pedido explícito: primero la dirección, y que
   // la ciudad se deduzca de ahí en vez de tener que buscarla aparte) --
-  // igual se puede corregir a mano después si hace falta.
+  // igual se puede corregir a mano después si hace falta. Si de la dirección
+  // no sale ninguna ciudad, el campo Ciudad queda como estaba (para buscarla
+  // aparte).
   function elegirSugerencia(s: NominatimResult) {
     setValue("ubicacion", formatUbicacionSugerencia(s));
     setUbicacionValidada(true);
     setSuggOpen(false);
-    setValue("ciudad", formatCiudadSugerencia(s));
+    const ciudad = formatCiudadSugerencia(s);
+    if (!ciudad) return;
+    setValue("ciudad", ciudad);
     setProvincia(s.address?.state ?? null);
     setCiudadValidada(true);
   }
@@ -151,6 +173,10 @@ export function PerfilPage() {
     const whatsapp = values.celular ? armarNumeroCompleto(values.paisCelular, values.celular) : "";
 
     const wasComplete = Boolean(profile);
+    // Quien llegó desde el modo visitante (por ejemplo, queriendo escribirle a
+    // un artesano) vuelve a esa página (ver utils/volverA.ts). Se lee antes de
+    // recargar el perfil: con el perfil ya cargado, AppShell la borra.
+    const volverA = wasComplete ? null : leerVolverA();
     const { error } = await supabase.from("profiles").upsert({
       id: session.user.id,
       nombre: capitalizarNombre(values.nombre),
@@ -182,6 +208,12 @@ export function PerfilPage() {
 
     await refetchProfile();
     if (!wasComplete) {
+      if (volverA) {
+        borrarVolverA();
+        showToast("¡Perfil completo! Ya podés seguir donde estabas.");
+        navigate(volverA);
+        return;
+      }
       showToast("¡Perfil completo! Ahora podés crear tu primera publicación.");
       navigate("/publicaciones");
     } else {
@@ -200,12 +232,12 @@ export function PerfilPage() {
           <div className="form-row form-row-2">
             <div className="field">
               <label htmlFor="pfNombre">Nombre *</label>
-              <input id="pfNombre" {...register("nombre")} />
+              <input id="pfNombre" maxLength={100} {...register("nombre")} />
               {errors.nombre && <p className="field-error">{errors.nombre.message}</p>}
             </div>
             <div className="field">
               <label htmlFor="pfApellido">Apellido *</label>
-              <input id="pfApellido" {...register("apellido")} />
+              <input id="pfApellido" maxLength={100} {...register("apellido")} />
               {errors.apellido && <p className="field-error">{errors.apellido.message}</p>}
             </div>
           </div>
@@ -229,8 +261,8 @@ export function PerfilPage() {
             </div>
           </div>
           <p className="hint" style={{ marginTop: -8, marginBottom: 16 }}>
-            Tu DNI y CUIT son privados: solo se usan para verificar tu identidad y nunca se muestran
-            públicamente.
+            Tu DNI y tu CUIT no se muestran en la comunidad. Los pedimos para que cada persona tenga una sola
+            cuenta; solo los ve el equipo que administra la plataforma.
           </p>
           <div className="form-row">
             <div className="field">
@@ -244,6 +276,7 @@ export function PerfilPage() {
                   id="pfUbicacion"
                   autoComplete="off"
                   placeholder="Calle y altura -- así se completa sola la ciudad de abajo"
+                  maxLength={500}
                   {...register("ubicacion", {
                     onChange: () => {
                       setUbicacionValidada(false);
@@ -280,7 +313,10 @@ export function PerfilPage() {
                   </div>
                 )}
               </div>
-              <p className="hint">Este dato es privado, solo lo ves vos.</p>
+              <p className="hint">
+                No se muestra en la comunidad: la ven vos y el equipo que administra la plataforma. Mientras
+                escribís, la buscamos en OpenStreetMap para sugerirte opciones.
+              </p>
             </div>
           </div>
           <div className="form-row">
@@ -295,6 +331,7 @@ export function PerfilPage() {
                   id="pfCiudad"
                   autoComplete="off"
                   placeholder="Empezá a escribir tu ciudad"
+                  maxLength={200}
                   {...register("ciudad", {
                     onChange: () => {
                       setCiudadValidada(false);
@@ -314,10 +351,10 @@ export function PerfilPage() {
                 </span>
                 {ciudadSuggOpen && ciudadValue.trim().length >= 3 && (
                   <div className="dir-sugg">
-                    {ciudadSuggestions.length === 0 ? (
+                    {ciudadSugerenciasValidas.length === 0 ? (
                       <div className="dir-sugg-item dir-sugg-empty">Sin resultados — seguí escribiendo</div>
                     ) : (
-                      ciudadSuggestions.map((s, i) => (
+                      ciudadSugerenciasValidas.map((s, i) => (
                         <button
                           type="button"
                           key={i}
@@ -332,6 +369,7 @@ export function PerfilPage() {
                 )}
               </div>
               <p className="hint">Se completa sola al elegir la dirección de arriba, o la podés buscar directo.</p>
+              <p className="hint">Se muestra en tu perfil y en tus publicaciones, también para quien no tiene cuenta.</p>
               {errors.ciudad && <p className="field-error">{errors.ciudad.message}</p>}
             </div>
           </div>
@@ -345,6 +383,10 @@ export function PerfilPage() {
                 placeholder="Tu experiencia y especialidad general"
                 {...register("descripcion")}
               />
+              <p className="hint">
+                Se ve en tu perfil, también para quien no tiene cuenta. No pongas teléfonos, mails ni direcciones: el
+                contacto es por mensaje dentro de la comunidad.
+              </p>
               <p className="hint">{descripcionValue.length}/300 caracteres</p>
               {errors.descripcion && <p className="field-error">{errors.descripcion.message}</p>}
             </div>
@@ -383,8 +425,8 @@ export function PerfilPage() {
                 />
               </div>
               <p className="hint">
-                Sin el 0 ni el 15 — solo el código de área y tu número. Para Argentina, agregamos el 9 que
-                pide WhatsApp automáticamente.
+                No se muestra en la comunidad: lo ve solo el equipo que administra la plataforma. Sin el 0 ni el
+                15 — solo el código de área y tu número.
               </p>
             </div>
           </div>
@@ -396,6 +438,12 @@ export function PerfilPage() {
           </div>
           <div className="form-row" style={{ marginTop: 12 }}>
             <div>
+              {terminosCambiaron && (
+                <p className="hint terminos-cambiaron" role="note">
+                  Los Términos cambiaron: ahora la comunidad es abierta y cualquiera puede ver los trabajos, aunque no
+                  tenga cuenta. Para seguir publicando y escribiendo, volvé a aceptarlos.
+                </p>
+              )}
               {yaAceptoVersionActual ? (
                 <label
                   style={{

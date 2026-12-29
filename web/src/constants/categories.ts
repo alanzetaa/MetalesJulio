@@ -5,6 +5,11 @@
  *
  * Este array es la única fuente de verdad del orden: lo usan el desplegable de
  * rubro del buscador y los formularios de nueva/editar publicación.
+ *
+ * "Rejas y portones" se sacó en diciembre de 2026 (pedido de Bruno: la
+ * comunidad es de artesanos, nada de rejas ni portones). Una publicación que
+ * ya lo tenía lo conserva: el formulario de editar lo sigue ofreciendo solo
+ * para esa publicación (ver EditarPublicacionModal).
  */
 export const CATEGORIES = [
   "Carpintería metálica",
@@ -12,7 +17,6 @@ export const CATEGORIES = [
   "Herramientas y afilado",
   "Herrería artística",
   "Joyería y bijouterie",
-  "Rejas y portones",
   "Restauración de piezas",
   "Soldadura",
   "Torno y mecanizado",

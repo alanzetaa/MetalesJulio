@@ -120,6 +120,17 @@ body:has(.fj){background:#0E0D0C;}
 .fj-rise{animation:fjRise .9s var(--fj-ease) both;}
 .fj-hero-inner .fj-rise:nth-child(2){animation-delay:.08s;}
 .fj-hero-inner .fj-rise:nth-child(3){animation-delay:.16s;}
+.fj-hero-inner .fj-rise:nth-child(4){animation-delay:.24s;}
+/* La única puerta a los trabajos desde la portada (comunidad abierta): no se
+   repite en el encabezado, que ya tiene Ingresar y Sumate gratis. */
+.fj-hero-cta{text-decoration:none;min-height:50px;padding:0 26px;font-size:14px;}
+.fj-hero-cta .fj-icon{transition:transform .2s var(--fj-ease);}
+.fj-hero-cta:hover .fj-icon{transform:translateX(3px);}
+/* En celulares angostos el texto entero no entra en una línea: que baje a dos
+   antes que salirse de la pantalla. */
+@media (max-width: 470px){
+  .fj-hero-cta{white-space:normal;text-align:center;line-height:1.3;padding:10px 22px;font-size:13px;max-width:100%;}
+}
 
 /* ---------- Contador: acompaña al mensaje, no lo tapa. Aparece apenas se baja
    y es más chico que el titular: el número todavía no impresiona (pedido de
@@ -289,5 +300,5 @@ body:has(.fj){background:#0E0D0C;}
   html:has(.fj){scroll-behavior:auto;}
   .fj-shine,.fj-spark,.fj-hero-glow,.fj-rise{animation:none !important;}
   .fj-spark{display:none;}
-  .fj-btn,.fj-qa,.fj-qa-icon{transition:none;}
+  .fj-btn,.fj-qa,.fj-qa-icon,.fj-hero-cta .fj-icon{transition:none;}
 }

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { Link } from "react-router-dom";
 import logoIcon from "../assets/logo-icon.png";
 import { useMemberCount } from "../hooks/useMemberCount";
 import { useCountUp } from "../hooks/useCountUp";
@@ -9,8 +10,10 @@ import { TerminosModal } from "../components/perfil/TerminosModal";
 import "../styles/landing.css";
 
 // Portada pública "Forja" (diseño de Alan en Claude Design, ver DESIGN.md).
-// Sin registrarse solo se ve esto: el total de miembros y nada más de la
-// comunidad (ni trabajos, ni rubros) — ver PRODUCT.md / reglas de CLAUDE.md.
+// Desde la "comunidad abierta" (pedido de Bruno, diciembre 2026) los trabajos
+// se ven sin cuenta en /buscar: el botón del hero lleva ahí. Publicar,
+// escribir, dar me gusta y guardar siguen pidiendo registro — ver reglas.md,
+// "Comunidad abierta".
 
 const TIENDA_URL = "https://www.tiendametalesjulio.com.ar/";
 
@@ -53,16 +56,18 @@ const PREGUNTAS = [
   },
   {
     pregunta: "¿Quién ve mi DNI y mi CUIT?",
-    respuesta: "Nunca se muestran a otros usuarios: se piden solo para registrarte.",
+    respuesta:
+      "No se muestran en la comunidad. Solo los ve el equipo que administra la plataforma. El DNI lo pedimos para que cada persona tenga una sola cuenta.",
   },
   {
-    pregunta: "¿Por qué hay que registrarse para ver los trabajos?",
-    respuesta: "Para que la comunidad sea un espacio de confianza: cada persona que entra se registra con su DNI.",
+    pregunta: "¿Puedo ver los trabajos sin registrarme?",
+    respuesta:
+      "Sí. Cualquiera puede ver los trabajos y lo que se busca en la comunidad. Para publicar, escribirle a alguien, dar me gusta o guardar tenés que crear tu cuenta gratis. Para publicar y escribir, además, completás tu perfil con tu DNI: así sigue siendo un espacio de confianza.",
   },
   {
     pregunta: "¿Qué oficios pueden participar?",
     respuesta:
-      "Todos los oficios del metal: joyería, herrería artística, soldadura, torno y mecanizado, carpintería metálica, escultura, rejas y portones, restauración de piezas, afilado y más.",
+      "Todos los oficios del metal: joyería, herrería artística, soldadura, torno y mecanizado, carpintería metálica, escultura, restauración de piezas, afilado y más.",
   },
 ];
 
@@ -74,6 +79,14 @@ function IconoExterno() {
   return (
     <svg className="fj-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M8 16 16 8M9 8h7v7" />
+    </svg>
+  );
+}
+
+function IconoFlecha() {
+  return (
+    <svg className="fj-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
 }
@@ -195,9 +208,13 @@ export function PublicLandingPage() {
               <span className="fj-shine">artesanos y oficios del metal</span>
             </h1>
             <p className="fj-lead fj-rise">
-              Joyeros, plateros, torneros, herreros, soldadores y todos los oficios del metal muestran sus trabajos.
+              Joyeros, plateros, orfebres, cuchilleros, cinceladores y todos los oficios del metal muestran sus trabajos.
               Quien los necesita los encuentra y les escribe directo.
             </p>
+            <Link to="/buscar" className="fj-btn fj-btn-ghost fj-hero-cta fj-rise">
+              Ver los trabajos de la comunidad
+              <IconoFlecha />
+            </Link>
             <p className="fj-signature fj-rise">Un proyecto de Metales Julio</p>
           </div>
         </section>
@@ -248,7 +265,7 @@ export function PublicLandingPage() {
             </ol>
             <p className="fj-privacy">
               <IconoCandado />
-              Tu DNI, tu CUIT y el email de tu cuenta son privados: nunca se muestran a otros usuarios.
+              Tu DNI, tu CUIT, tu email, tu celular y tu dirección no se muestran en la comunidad.
             </p>
           </div>
         </section>

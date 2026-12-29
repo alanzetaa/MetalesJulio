@@ -21,6 +21,7 @@ describe("Sidebar", () => {
     vi.mocked(useAuth).mockReturnValue({ isSuperAdmin: false } as ReturnType<typeof useAuth>);
     renderSidebar(0);
     expect(screen.queryByText("HQ Metales")).not.toBeInTheDocument();
+    expect(screen.queryByText("Estadísticas")).not.toBeInTheDocument();
     expect(screen.queryByText("Seguridad")).not.toBeInTheDocument();
   });
 
@@ -28,6 +29,7 @@ describe("Sidebar", () => {
     vi.mocked(useAuth).mockReturnValue({ isSuperAdmin: true } as ReturnType<typeof useAuth>);
     renderSidebar(0);
     expect(screen.getByText("HQ Metales")).toBeInTheDocument();
+    expect(screen.getByText("Estadísticas").closest("a")).toHaveAttribute("href", "/admin/estadisticas");
     expect(screen.getByText("Seguridad")).toBeInTheDocument();
   });
 

@@ -1,3 +1,5 @@
+import { AvisoNavegadorInterno } from "./AvisoNavegadorInterno";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { supabase } from "../../lib/supabaseClient";
@@ -6,6 +8,8 @@ import { Modal } from "../ui/Modal";
 import { PassField } from "../ui/PassField";
 import { registerSchema, type RegisterFormValues } from "./authSchemas";
 import { loginConGoogle } from "./LoginModal";
+import { registrarEvento } from "../../lib/visitas";
+import { guardarVolverA } from "../../utils/volverA";
 
 interface Props {
   open: boolean;
@@ -21,7 +25,17 @@ export function RegisterModal({ open, onClose }: Props) {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
 
+  // Para el embudo de HQ Metales: cuántas personas llegan a abrir el
+  // formulario de registro (desde la portada o desde el modo visitante).
+  useEffect(() => {
+    if (open) registrarEvento("registro_abierto");
+  }, [open]);
+
   async function onSubmit(values: RegisterFormValues) {
+    // Desde la portada borra cualquier página vieja a la que volver (ver
+    // utils/volverA.ts); desde el modo visitante la deja anotada para volver
+    // ahí después de completar el perfil.
+    guardarVolverA(window.location.pathname);
     const { data, error } = await supabase.auth.signUp(values);
     if (error) {
       showToast(error.message);
@@ -48,6 +62,7 @@ export function RegisterModal({ open, onClose }: Props) {
       >
         Continuar con Google
       </button>
+      <AvisoNavegadorInterno />
       <p className="divider-or">o registrate con tu email</p>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <div className="form-row">

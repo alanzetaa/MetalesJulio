@@ -5,7 +5,11 @@ import { useToast } from "../../context/ToastContext";
 import { Modal } from "../ui/Modal";
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "./authSchemas";
 
-const APP_URL = window.location.origin + window.location.pathname;
+// Siempre la portada ("/"), sin importar desde qué página se abrió: ahora
+// también se puede ingresar desde "Buscar en la comunidad" o un perfil (modo
+// visitante), y Supabase solo acepta volver a direcciones de su lista de
+// "Redirect URLs". La portada ya manda a /buscar o /perfil al volver.
+const APP_URL = window.location.origin + "/";
 
 interface Props {
   open: boolean;

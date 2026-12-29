@@ -5,8 +5,12 @@ import type { ReactElement } from "react";
 import { PublicacionCard } from "../../src/components/comunidad/PublicacionCard";
 import type { ComunidadPublicacionRow } from "../../src/lib/database.types";
 
+// Como la de verdad (storage-js hace path.replace): con algo que no es texto, tira error.
 vi.mock("../../src/lib/supabaseClient", () => ({
-  fotoUrl: (path: string) => `https://cdn.test/${path}`,
+  fotoUrl: (path: string) => {
+    if (typeof path !== "string") throw new TypeError("path.replace is not a function");
+    return `https://cdn.test/${path}`;
+  },
 }));
 
 function makeItem(overrides: Partial<ComunidadPublicacionRow>): ComunidadPublicacionRow {
@@ -22,9 +26,6 @@ function makeItem(overrides: Partial<ComunidadPublicacionRow>): ComunidadPublica
     apellido: "gómez",
     provincia: "CABA",
     ciudad: null,
-    whatsapp: null,
-    instagram: null,
-    contacto_email: null,
     foto_paths: [],
     likes_count: 2,
     ...overrides,
@@ -36,6 +37,16 @@ function renderWithRouter(ui: ReactElement) {
 }
 
 describe("PublicacionCard", () => {
+  it("una lista de fotos rota (null, listas adentro) no rompe la tarjeta: muestra solo las fotos válidas", () => {
+    const rota = [null, ["u/b.jpg"], "u/a.jpg"] as unknown as string[];
+    renderWithRouter(
+      <PublicacionCard item={makeItem({ foto_paths: rota })} liked={false} onToggleLike={vi.fn()} onMessage={vi.fn()} onOpenFoto={vi.fn()} />
+    );
+    expect(screen.getByText("Enviar mensaje")).toBeInTheDocument();
+    expect(document.querySelectorAll(".card-foto")).toHaveLength(1);
+    expect(screen.queryByText(/^1\//)).not.toBeInTheDocument();
+  });
+
   it("muestra el botón de mensaje", () => {
     renderWithRouter(
       <PublicacionCard item={makeItem({})} liked={false} onToggleLike={vi.fn()} onMessage={vi.fn()} onOpenFoto={vi.fn()} />

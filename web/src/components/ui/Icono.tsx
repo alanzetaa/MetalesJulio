@@ -74,6 +74,7 @@ const TRAZOS = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   anterior: <path d="m15 6-6 6 6 6" />,
   siguiente: <path d="m9 6 6 6-6 6" />,
+  estadisticas: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
 } satisfies Record<string, ReactNode>;
 
 export type NombreIcono = keyof typeof TRAZOS;

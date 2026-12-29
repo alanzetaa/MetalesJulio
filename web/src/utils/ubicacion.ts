@@ -60,11 +60,16 @@ export function extraerCiudad(d: NominatimResult): string {
 
 /** "Ciudad, Provincia" a partir de una sugerencia -- lo que se guarda como
  * texto del campo Ciudad del perfil (mismo patrón de "varias partes juntas
- * en un string" que ya usa formatUbicacionSugerencia para la dirección). */
+ * en un string" que ya usa formatUbicacionSugerencia para la dirección).
+ *
+ * La ciudad se muestra en público (también sin cuenta), así que nunca puede
+ * salir de display_name: si la sugerencia es una dirección, ese texto trae
+ * calle y altura. Sin ciudad reconocible queda solo la provincia, o "" si
+ * tampoco hay (y PerfilPage no acepta esa sugerencia como ciudad). */
 export function formatCiudadSugerencia(d: NominatimResult): string {
   const ciudad = extraerCiudad(d);
   const provincia = d.address?.state ?? "";
-  if (!ciudad) return d.display_name;
+  if (!ciudad) return provincia;
   if (!provincia || provincia === ciudad) return ciudad;
   return `${ciudad}, ${provincia}`;
 }

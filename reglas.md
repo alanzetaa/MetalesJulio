@@ -42,12 +42,16 @@ Por eso:
 
 - **Ya no hay botón "Contactar"** en las publicaciones ni en el buscador.
   El único canal para que alguien se comunique con otra persona es el botón
-  **"Mensaje"** (mensajería privada interna, ya existente).
+  **"Mensaje"** (mensajería privada interna, ya existente). Siempre con una
+  publicación de por medio, y la base lo exige (ver "Comunidad abierta" >
+  "A otra persona solo se llega por una publicación").
 - Los campos `whatsapp`, `instagram` y `contacto_email` del perfil **no se
   borraron** (siguen en la base y en el formulario de "Mi perfil") por si en
   algún momento se decide reactivar el contacto directo — pero hoy no se
   muestran a otros miembros ni se usan para nada visible en el buscador ni
-  en las publicaciones.
+  en las publicaciones. Desde la "Comunidad abierta" tampoco salen en la
+  vista `comunidad_publicaciones` (antes seguían viniendo en la respuesta de
+  la API aunque la pantalla no los mostrara).
 - La tabla `contactos` (que registraba cada click en un botón de contacto,
   para medir tráfico en HQ Metales) deja de sumar filas nuevas a partir de
   este cambio — los datos viejos quedan como registro histórico, y las
@@ -65,6 +69,513 @@ sofia" encuentra una conversación con Sofía sobre una pulsera aunque esas
 palabras no estén juntas. Solo se muestra si la persona ya tiene alguna
 conversación (no tiene sentido mostrar un buscador vacío antes del primer
 mensaje).
+
+## Comunidad abierta (diciembre 2026)
+
+**Pedido de Bruno**: que cualquiera pueda ver los trabajos y las búsquedas de
+la comunidad, sin registrarse. Mirar es libre; **participar sigue pidiendo
+cuenta** igual que siempre (registro con DNI, perfil completo y Términos
+aceptados).
+
+Qué se ve sin cuenta:
+
+- **"Buscar en la comunidad"** (`/buscar`) con el buscador, los filtros y las
+  fotos, y **el perfil público** de cada persona (`/perfil/:id`). Se llega
+  desde el botón "Ver los trabajos de la comunidad" del hero de la portada
+  (el único llamado nuevo: no se repite en el encabezado, que ya tiene
+  Ingresar y Sumate gratis).
+- Arriba, el mismo encabezado oscuro de la app pero sin menú lateral, con
+  "Ingresar" y "Sumate gratis" (`VisitanteShell`).
+- **Dar me gusta, guardar o mandar un mensaje** abre un cartel "Sumate a la
+  comunidad" con "Crear mi cuenta" y "Ya tengo cuenta" (`SumateModal`). Para
+  escribir, el cartel aclara que además hay que completar el perfil con el
+  DNI. Lo único que se guarda es una marca en las estadísticas de visitas
+  ("quiso dar me gusta / guardar / escribir", sin datos de la persona).
+- Todo lo demás (Favoritos, Mis publicaciones, Mensajes, Mi perfil, HQ)
+  sigue mandando a la portada sin sesión (`esRutaPublica()` en
+  `utils/rutasPublicas.ts` es la única lista de páginas abiertas).
+
+**Sin cuenta se ven todos los trabajos, desde el primer día** (decisión
+de Alan con Bruno, 27/12/2026): un visitante ve las mismas publicaciones
+que ve un miembro, y el perfil de todo el que tenga alguna publicación
+activa, sin importar qué versión de los Términos aceptó cada uno. Se había armado una opción más cuidadosa (mostrar sin cuenta solo
+a quien aceptara los Términos nuevos, con un contador "Visibles sin cuenta"
+en HQ) y se descartó: de cada persona solo se ve el nombre y la inicial del
+apellido, y "si una persona se queja, se vuelve a pensar todo". **No hay
+interruptor** para que alguien oculte sus trabajos a visitantes, ni aviso
+previo ni plazo de espera (también decisión de Alan). Si algún día hay que
+volver atrás, la condición va en las dos vistas públicas
+(`comunidad_publicaciones_publica` y `perfil_publico_publica`).
+
+Qué datos se ven sin cuenta (y cuáles nunca):
+
+- Sale de dos vistas propias para visitantes, `comunidad_publicaciones_publica`
+  y `perfil_publico_publica` (ver `supabase/comunidad-abierta.sql`): título,
+  rubro, tipo, descripción, fotos, me gusta, nombre, **inicial del
+  apellido** (recortada en la base, no solo en pantalla), provincia y
+  ciudad, y la descripción del perfil.
+- **Nunca**: DNI, CUIT, email de la cuenta, dirección exacta, WhatsApp,
+  Instagram, email de contacto. Si se agrega una columna a estas vistas,
+  revisar esta lista primero.
+- El perfil público sin cuenta solo existe para quien tiene al menos una
+  publicación activa: alguien que nunca publicó no aparece aunque se adivine
+  su id.
+- Los miembros siguen leyendo `comunidad_publicaciones` y `perfil_publico`.
+  Cada vista tiene su propia clave de caché en React Query: lo cargado como
+  visitante nunca se muestra como si fuera la lista de miembros.
+- **Lo que la gente escribió pensando que solo lo leían miembros ahora es
+  público** (títulos, descripciones, "Contanos sobre vos"). Si alguien puso
+  un teléfono o un mail en un texto, ahora lo ve cualquiera. Mi perfil
+  avisa que no hay que hacerlo. Antes de abrir conviene revisar con la
+  consulta de "Puesta en marcha" (más abajo).
+
+### A otra persona solo se llega por una publicación
+
+**Regla de Alan (27/12/2026)**: "ninguna persona de la comunidad puede
+acceder a ninguna otra persona si no es por medio de un trabajo que ofrece o
+busca; sin una publicación, no. Solamente en HQ puedo ver a la gente", y
+"nadie le escribe un mensaje a otro porque sí: tiene que haber una
+publicación de por medio". Se cumple en la base, no solo en la pantalla
+(`supabase/comunidad-abierta.sql`, punto 7):
+
+- **Perfiles**: `perfil_publico` (con cuenta) muestra solo a quien tiene al
+  menos una publicación a la vista, igual que `perfil_publico_publica` (sin
+  cuenta). Antes, con cuenta se podía abrir el perfil de cualquiera
+  sabiendo su id, aunque nunca hubiera publicado. HQ Metales sigue viendo a
+  todos (`admin_listar_miembros`).
+- **Me gusta**: cada cuenta lee solo sus propios me gusta (`select_likes`),
+  que es lo único que la pantalla necesita (para pintar el corazón). Antes
+  cualquier cuenta podía leer la tabla entera: qué cuenta le dio me gusta a
+  qué publicación, y de ahí sacar ids de gente. Los totales salen de las
+  vistas, que siguen contando todos.
+- **Mensajes**: `insert_mensajes` pide además
+  `mensaje_con_publicacion_de_por_medio(publicacion, destinatario)`: se le
+  puede escribir al autor de una publicación que está a la vista, o a quien
+  ya le escribió a uno sobre esa publicación (así el autor responde, y una
+  conversación sigue aunque después se borre la publicación). Antes la base
+  solo pedía que el mensaje tuviera alguna publicación: por la API se le
+  podía escribir a cualquier cuenta usando una publicación ajena. Sobre una
+  publicación borrada no se puede empezar una conversación nueva. Si la base
+  frena un mensaje así (por ejemplo, la publicación se borró antes de que el
+  autor respondiera), la ventana dice "No se pudo enviar el mensaje: la
+  publicación ya no está disponible."
+- En la ventana de un mensaje, el nombre de la otra persona solo es un
+  enlace si su perfil existe (si no, llevaba a "No encontramos este
+  perfil"), y "Sobre: …" de una publicación propia lleva a "Mis
+  publicaciones" (antes llevaba al perfil de la otra persona, donde esa
+  publicación no estaba).
+- Lo que no es una persona sigue igual: `contar_miembros` y
+  `uso_plataforma` dan solo totales.
+
+**Buscadores**: `/buscar` y `/perfil/*` se sirven con
+`X-Robots-Tag: noindex, noimageindex` (`web/vercel.json`), para que Google
+no los indexe: los miembros nunca aceptaron aparecer en buscadores. Si Bruno
+lo quiere (puede traer gente), hay que sacar ese encabezado y decirlo en los
+Términos. Las fotos se sirven desde Supabase, donde no se puede poner ese
+encabezado (sin las páginas indexadas, igual no hay de dónde encontrarlas).
+
+### Términos y Condiciones de diciembre 2026 (sin cambiar la versión)
+
+La sección 4 de los Términos ("Tus datos") se reescribió: qué se ve sin
+cuenta y qué no se muestra nunca en la comunidad, que no hay que escribir
+teléfonos ni mails en los textos, cómo se cuentan las visitas (código al
+azar en el navegador, sin guardar la IP ni la cuenta, se borra a los 120
+días), que el equipo tiene acceso a todos los mensajes, ve la última
+conexión y puede entrar a una cuenta ("Ver como") para revisar denuncias o
+problemas (y que eso queda registrado), y con qué servicios se comparten
+datos (Vercel, también para medir la velocidad; Supabase, Resend,
+OpenStreetMap, Google Fonts, flagcdn para las banderas del celular y el
+ingreso con Google; algunos con servidores fuera de Argentina). **Falta un
+dato antes de abrir**: un medio de contacto real para pedir que se corrijan
+o borren los datos (el texto dice "los medios de contacto de la
+plataforma" y hoy no hay ninguno propio). También dejó de decir que el
+DNI sirve "para verificar tu identidad" (no se verifica contra registros
+oficiales) y la fecha de "Última actualización" ahora es fija por versión
+(antes mostraba siempre el día de hoy).
+
+**Excepción a la regla de versionado** (ver "Términos y Condiciones"):
+el texto cambió pero `TERMINOS_VERSION_ACTUAL` sigue en **2** y las tres
+policies (`insert_own_publicaciones`, `insert_mensajes`,
+`insert_denuncia_tras_intercambio`) siguen en `>= 2`. Decisión de Alan
+(27/12/2026): **nadie tiene que volver a aceptar**. Quien ya aceptó la
+versión 2 sigue publicando y escribiendo como siempre; a quien solo tenía
+la 1, el aviso de Mi perfil ahora le cuenta que la comunidad es abierta.
+Qué texto aceptó cada uno se sabe por la fecha (`terminos_aceptados_at`,
+que la pone la base): antes del día en que se suba el sitio, el texto
+anterior. La línea de fecha dice "Última actualización: diciembre de
+2026", sin número de versión. El mail de aviso ("Avisar por mail cuando
+cambian los Términos", más abajo) sigue siendo un paso a mano, y es la
+forma de contarle el cambio a quien ya era miembro. Conviene que un
+abogado lea el texto nuevo (Ley 25.326).
+
+### Arreglos de seguridad del mismo cambio
+
+Encontrados en la revisión antes de abrir la comunidad. Todos en
+`supabase/comunidad-abierta.sql` (y en `supabase-schema.sql`):
+
+- **`perfil_publico` se podía modificar por la API (grave, venía de
+  antes).** Era una vista de una sola tabla, Supabase le da a toda vista
+  nueva permisos de escritura a `authenticated`, y solo se le habían
+  sacado a `anon`. Como la vista corre con los permisos de su dueño, eso
+  salteaba la seguridad de `profiles`: cualquier cuenta (aunque no tuviera
+  perfil) podía cambiar o borrar perfiles ajenos, y moviendo el id de otra
+  persona al suyo, leerle DNI, CUIT, email, dirección y celular. Ahora todas
+  las vistas de miembros son de solo lectura (`revoke all ... from anon,
+  authenticated` y después solo `grant select`). **Regla**: toda vista nueva
+  lleva ese par de líneas, no solo `revoke ... from anon`. **Ya arreglado en
+  producción el 27/12/2026**, sin esperar al resto: Alan corrió en el SQL
+  Editor un arreglo urgente con solo esto (las cuatro vistas de miembros de
+  solo lectura) y `proteger_suspension` (el punto de abajo). La migración
+  completa lo vuelve a hacer sin romper nada. Que alguien lo haya usado antes
+  deja rastro solo si el perfil quedó cambiado: un perfil cuyo email no
+  coincide con el de su cuenta, o trabajos sin perfil (consulta de "Puesta en
+  marcha", paso 0). Si alguien lo usó y después lo dejó como estaba, no queda
+  rastro.
+- La vista de miembros `comunidad_publicaciones` seguía trayendo
+  `whatsapp`, `instagram` y `contacto_email` de todos (la pantalla no los
+  mostraba desde "Mensajería interna exclusiva", pero cualquier cuenta podía
+  leerlos por la API). Se sacaron. Además, en las vistas de miembros el
+  apellido ahora también sale solo con la inicial (la pantalla ya mostraba
+  solo la inicial; HQ sigue viendo el apellido completo). Lo mismo en
+  `mensajes_detalle`: escribirle a alguien ya no deja leerle el apellido
+  completo por la API.
+- Quien estaba suspendido podía sacarse la suspensión solo, actualizando su
+  propia fila de `profiles`. Ahora un trigger (`proteger_suspension`) solo
+  deja cambiar `suspendido_hasta` a HQ (o desde el SQL Editor). También
+  aplicado en producción el 27/12/2026, con el arreglo urgente.
+- El dueño de una publicación podía cambiarle la fecha de creación: volvía a
+  salir arriba del feed y se reabrían los 20 minutos de edición. Ahora
+  `limitar_edicion_publicacion` no deja cambiar `created_at`.
+- **Al crear**, la fecha la elegía el navegador: se podía publicar con fecha
+  2099 (primera en el feed para siempre), mandar mensajes "de hace 2 horas"
+  para saltear el tope de personas nuevas por hora o cambiar el "miembro
+  desde" del perfil. Ahora `fijar_fecha_alta` pone `now()` al crear
+  publicaciones, mensajes, me gusta y perfiles, y no deja cambiar la fecha
+  del perfil. Solo aplica a llamadas con sesión: el SQL Editor sigue
+  pudiendo poner fechas.
+- **La versión aceptada de los Términos no puede bajar** (`no_bajar_terminos`):
+  si una pestaña abierta con el sitio viejo guarda "Mi perfil", la base deja
+  la versión que ya tenía, sin dar error.
+- **Fotos ajenas**: se podía poner en una publicación propia la dirección de
+  una foto de otra persona (incluso de una publicación borrada). Ahora
+  `controlar_fotos_publicacion` solo acepta fotos de la carpeta propia
+  (`{user_id}/archivo`). Las fotos viejas que ya estaban se respetan.
+- **Una lista de fotos rota tiraba abajo el buscador para todos** (también
+  para visitantes): con `foto_paths = '{NULL}'` o una lista dentro de otra,
+  la tarjeta tiraba un error y aparecía "Algo salió mal". Ahora la base lo
+  rechaza (también más de 3 fotos y nombres de más de 500 letras) y además
+  la tarjeta descarta lo que no sea texto (`utils/fotosValidas.ts`).
+- **Los textos no tenían tope de largo**: con 20 publicaciones de 1 MB
+  cualquiera volvía pesadísimo el feed abierto (se midió: 64 MB por carga) y
+  podía llenar la base. Ahora `limitar_largo_textos` (trigger, no CHECK, para
+  que una fila vieja larga se pueda seguir editando o borrando) rechaza "El
+  texto es demasiado largo." solo si el texto es nuevo o cambió: título 300,
+  rubro 100, descripción y mensajes 5.000, comentario de denuncia 5.000, y en
+  el perfil nombre y apellido 100, descripción 5.000, ciudad y provincia 200,
+  dirección 500, celular 50, Instagram 100, email de contacto 320. Los campos
+  del sitio tienen el mismo `maxLength`, así que no se llega a ver el error.
+- `fijar_fecha_alta` también cubre denuncias y guardados (una denuncia con
+  fecha 1970 quedaba última en HQ para siempre).
+- **La fecha de aceptación de los Términos la pone la base**: antes "Mi
+  perfil" la pisaba con la hora del navegador en cada guardado, y "Aceptaste
+  los Términos el…" mostraba la del último guardado. Ahora
+  (`no_bajar_terminos`) se pone `now()` solo cuando se acepta una versión
+  nueva; si la versión no cambia, queda la fecha real de aceptación.
+- Sin cuenta se podía **listar el bucket de fotos entero** (todas las
+  carpetas, que son ids de usuario, y fotos de publicaciones borradas;
+  comprobado en producción el 25/12/2026: 60 carpetas, 155 archivos). Ahora
+  cada persona solo lista su carpeta. Las fotos se siguen viendo por su
+  dirección pública como siempre.
+- Las fotos se suben siempre recomprimidas cuando el navegador puede,
+  aunque la versión comprimida pese más; si no puede, sin los datos de la
+  cámara salvo la orientación (ver "Compresión de fotos"): así no viajan los datos ocultos de
+  la cámara, como la ubicación GPS. Revisado en producción el 25/12/2026:
+  ninguna de las 155 fotos subidas tenía ubicación.
+
+Comportamiento al entrar o salir:
+
+- Quien ingresa o se registra desde una página abierta **vuelve a donde
+  estaba**: con email, se queda en la página; con Google, la vuelta pasa por
+  la portada (la única dirección en la lista de "Redirect URLs" de
+  Supabase) y de ahí se lo manda a la página donde estaba
+  (`utils/volverA.ts`, en `sessionStorage`, vale 30 minutos y solo para
+  páginas abiertas). Si todavía no tiene perfil, primero va a "Mi perfil" a
+  completarlo y, al guardarlo, vuelve a la página donde estaba ("¡Perfil
+  completo! Ya podés seguir donde estabas.").
+- Si estaba buscando en /buscar (texto, rubro, tipo), **vuelve con la misma
+  búsqueda**: al ingresar el buscador se arma de nuevo y antes volvía vacío
+  (`guardarBusqueda` / `tomarBusqueda` en `utils/volverA.ts`, mismo
+  vencimiento de 30 minutos, se usa una sola vez). Vale solo si ingresa
+  desde /buscar: si antes se va a otra página (por ejemplo, al perfil de un
+  artesano), `VisitanteShell` la descarta, y "Salir" también la borra. Si
+  no, al ingresar en otra página y abrir el buscador más tarde, se le abría
+  un mensaje viejo (o le aparecía a la próxima cuenta en esa pestaña). La
+  búsqueda se toma
+  recién cuando la persona ya tiene perfil: antes, a alguien nuevo se le
+  gastaba en el instante en que pasaba por /buscar camino a Mi perfil, y
+  después volvía con el buscador vacío.
+- **Si tocó "Mensaje" en un trabajo, al ingresar se le abre la ventana para
+  escribirle a esa persona** (decisión: el botón queda a la vista, sin
+  cuenta pide sumarse, y después no hay que volver a buscar el trabajo). Se
+  guarda junto con la búsqueda (`mensajeA`, el id de la publicación). Si
+  todavía no tenía perfil, se abre al volver de completarlo. No se abre si
+  después tocó otra cosa (me gusta, guardar: gana lo último), si el trabajo
+  resulta ser propio o si ya no está en la lista.
+- Desde el navegador de adentro de Instagram o Facebook, Ingresar y Crear mi
+  cuenta avisan debajo de "Continuar con Google" que ahí Google a veces no
+  deja ingresar, y que use el email o abra la página en Chrome/Safari
+  (`AvisoNavegadorInterno`). Es justo por donde llega la gente de los reels.
+- El link de recuperar contraseña vuelve siempre a la portada
+  (`origin + "/"`).
+- Escape cierra los modales, salvo los formularios largos (Nueva
+  publicación, Editar, Denunciar, Responder denuncia: prop `sinEscape`), para
+  no borrar lo escrito con una tecla. Al cerrar un modal el foco vuelve al
+  botón que lo abrió (o, si ese botón ya no existe, al último lugar válido).
+- Lo que se manda a Vercel Analytics y Speed Insights va sin datos de nadie
+  (`utils/urlParaMedicion.ts`): sin el `#access_token` del ingreso con
+  Google, sin el código de `/baja?t=…`, y con `/perfil/:id` en vez del id.
+- **"Salir" lleva a la portada.** Antes alcanzaba con cerrar la sesión (sin
+  sesión todo mandaba a "/"); ahora, sin el navigate, quien salía desde
+  /buscar se quedaba en la misma página en modo visitante y parecía que no
+  había salido. Mientras se cierra la sesión no se dibuja nada (si no, por
+  un instante aparecía el encabezado de visitante).
+- "Salir" durante un "Ver como" de HQ cierra solo la sesión de este
+  navegador (`scope: "local"`): con el cierre normal se le cerraban a la
+  persona todas sus sesiones, en todos sus aparatos.
+
+### Puesta en marcha
+
+0. Antes, en el SQL Editor, la consulta de textos con datos de contacto
+   (abajo, paso 6) y `select count(*) from public.profiles where ciudad ~ '\d';`
+   (ciudades guardadas como dirección completa por el error de "Ciudad", que
+   ahora se verían sin cuenta), y la consulta de rastros del agujero de
+   `perfil_publico` (ver "Arreglos de seguridad"):
+
+   ```sql
+   select 'perfil con el mail de otra cuenta' as que, p.id::text as cuenta,
+          left(p.email, 3) || '…@' || split_part(p.email, '@', 2) as mail_del_perfil,
+          left(u.email, 3) || '…@' || split_part(u.email, '@', 2) as mail_de_la_cuenta
+   from public.profiles p
+   join auth.users u on u.id = p.id
+   where lower(coalesce(p.email, '')) <> lower(coalesce(u.email, ''))
+   union all
+   select 'trabajos sin perfil', p.user_id::text, count(*)::text || ' trabajos', max(p.created_at)::text
+   from public.publicaciones p
+   where not exists (select 1 from public.profiles pr where pr.id = p.user_id)
+   group by p.user_id;
+   ```
+
+   (Una fila no prueba un ataque: también sale si alguien cambió el mail de
+   su cuenta, o si HQ borró un perfil que tenía trabajos.) Si dan algo,
+   decidir con Bruno qué hacer antes de seguir. También, solo lectura, publicaciones con la lista de
+   fotos rota (la base ya no deja crear nuevas, pero no limpia las viejas):
+   `select id from public.publicaciones where array_ndims(foto_paths) > 1 or exists (select 1 from unnest(foto_paths) p where p is null) or cardinality(foto_paths) > 3;`
+1. **Primero** publicar el sitio (Vercel).
+2. **Enseguida** correr `supabase/comunidad-abierta.sql` en el SQL Editor
+   (todo en una transacción: si algo falla no cambia nada; si avisa que ya
+   existe `visitas_eventos` de una prueba anterior, parar y revisar). Si el
+   SQL no se puede correr, volver el sitio a la versión anterior desde
+   Vercel (Deployments > la anterior > "Instant Rollback").
+   Entre el paso 1 y el 2 los miembros usan la app normal (el sitio nuevo
+   pide `select *` y solo filtra por columnas que ya existen); lo único
+   que falla esos minutos es la vista de visitantes ("Ver los trabajos"
+   da error), las estadísticas de HQ y el registro de visitas. Como ya no
+   se sube la versión de los Términos, la base no le pide nada nuevo a
+   nadie: con el SQL corrido, el sitio viejo también puede publicar y
+   escribir. Igual se mantiene este orden, que es el que se probó.
+
+   **Contactá a un administrador** (sale junto con esto, ver su sección):
+   antes del paso 1, crear la Edge Function `notificar-consulta` en Supabase
+   Dashboard > Edge Functions (pegar `supabase/functions/notificar-consulta/index.ts`;
+   el nombre tiene que ser exactamente ese; usa el `RESEND_API_KEY` que ya
+   está cargado). Después del paso 2, correr
+   `supabase/contacto-administrador.sql` (una transacción; arma el aviso por
+   mail copiando el de denuncias, y si falta algo dice "No se cambió nada:
+   falta …" sin tocar nada). Probar con una cuenta de prueba: mandar una
+   consulta con una foto, ver que llega el mail a los súper admins y que
+   aparece en HQ; responder desde HQ con una foto y ver que la cuenta de
+   prueba la ve y recibe el aviso.
+3. Quien tenga una pestaña abierta desde antes del cambio sigue pudiendo
+   publicar y escribir (la base sigue pidiendo la versión 2). Al recargar ve
+   el sitio nuevo.
+4. **Verificar enseguida** que quedó bien:
+   - En el SQL Editor:
+     `select has_table_privilege('authenticated', 'public.perfil_publico', 'UPDATE');`
+     tiene que dar `false` (el agujero de `perfil_publico` cerrado).
+   - En el SQL Editor:
+     `select policyname, roles, cmd from pg_policies where schemaname = 'storage' and tablename = 'objects';`
+     no tiene que quedar ninguna policy de `select` abierta a `anon` o
+     `public` (si alguna vez se creó una desde el dashboard, la migración no
+     la conoce y el bucket seguiría listable).
+   - En una ventana de incógnito: /buscar muestra trabajos, un perfil abre,
+     y "Me gusta" pide sumarse.
+   - Unos minutos después, en el SQL Editor:
+     `select evento, count(*) from public.visitas_eventos group by 1;`
+     tiene que tener filas.
+5. Recomendado, no obligatorio para abrir: pegar la versión nueva de
+   `supabase/functions/ver-como/index.ts` en Supabase Dashboard > Edge
+   Functions > ver-como (primero anota el ingreso en `impersonaciones` y,
+   si no puede, no entra). Antes de pegar, comparar con la que está ahí: si
+   la del dashboard tiene cambios que no están en el repo, no pisarla.
+6. Antes de anunciarlo (reels, mails), revisar textos con datos de contacto:
+
+   ```sql
+   select 'publicación' as donde, id, user_id, titulo || ' — ' || coalesce(descripcion, '') as texto
+   from public.publicaciones
+   where deleted_at is null
+     and (titulo || ' ' || coalesce(descripcion, '')) ~* '(\d[\s.-]?){8,}|@|wa\.me|whats|insta|tel[eé]fono|celular'
+   union all
+   select 'perfil', id, id, descripcion
+   from public.profiles
+   where descripcion ~* '(\d[\s.-]?){8,}|@|wa\.me|whats|insta|tel[eé]fono|celular';
+   ```
+
+El SQL ya está copiado también en `supabase-schema.sql`. **Nunca correr
+una copia vieja de `supabase-schema.sql`**: vuelve a abrir el agujero de
+`perfil_publico` y vuelve a poner los contactos en la vista de miembros.
+
+## Estadísticas de visitas (HQ Metales > Estadísticas)
+
+Pedido de Bruno: medir cuánta gente entra a la página. Se armó un **registro
+propio en Supabase** en lugar de una herramienta de terceros (Biddit usa
+PostHog): no suma otra empresa de analítica, no hay que tocar la política
+de seguridad del sitio (CSP) y cumple la cláusula de los Términos "los datos
+los usa solo Comunidad Metales Julio". Vercel Analytics y Speed Insights
+(que ya estaban activos, sin cookies y con datos agregados) siguen andando y
+sirven para contrastar números.
+
+Cómo se anota (`web/src/lib/visitas.ts` + `useRegistrarVisitas`):
+
+- Un evento por página vista ("vista"), uno al iniciar sesión ("ingreso"),
+  uno cuando un visitante intenta dar me gusta / guardar / escribir
+  ("sin_cuenta", con cuál de las tres) y uno al abrir el formulario de
+  registro ("registro_abierto").
+- No se anotan las redirecciones: sin sesión, solo las páginas abiertas y
+  la portada; con sesión, la portada no (solo manda a /buscar).
+- **Qué se guarda**: "visitante" es un código al azar guardado en el
+  navegador (`localStorage`, clave `mj_visitas`, que no es una de las que el
+  sitio borra al cargar) y "sesión" otro que se renueva tras 30 minutos sin
+  actividad; la página, de dónde llegó, desde qué aparato y, en los
+  perfiles, qué perfil se miró (sin contar a su dueño cuando entra con su
+  cuenta; tampoco perfiles suspendidos o que no existen). Del sitio anterior, solo
+  el dominio. **Sin IP, sin nombre, sin email** en este registro (Supabase y
+  Vercel sí guardan IPs en sus registros técnicos, como cualquier servicio).
+- **Las visitas no se asocian a ninguna cuenta.** Del evento "ingreso"
+  (iniciar sesión) la base anota solo dos marcas, que calcula ella y nunca
+  el navegador: `es_equipo` (es un súper admin, para no contar al equipo) y
+  `cuenta_nueva` (la cuenta se creó en las últimas 24 horas, para el
+  embudo). Un "ingreso" sin sesión se descarta. **Todo se borra solo a los
+  120 días** (lo hace el primer evento de cada día). Si se borra un perfil,
+  las vistas a ese perfil quedan sin perfil (`perfil_id` se vacía solo).
+  Antes de la revisión final se guardaba la cuenta (`user_id`); se sacó
+  para no tener un historial de navegación por persona. **Límite honesto**:
+  alguien con acceso a la base podría igual adivinar de quién es un
+  navegador cruzando la hora de un "ingreso" con la última conexión de las
+  cuentas. Por eso los Términos dicen "no guarda tu IP ni tu cuenta" (cierto)
+  y no "es imposible saber de quién es".
+- De dónde llegó (Instagram, Facebook, WhatsApp, Google, Mail, otro o
+  directo) se decide al empezar cada visita y se mantiene hasta que termina.
+  La marca `utm_source` de un link manda sobre todo lo demás (no se usa
+  todavía en los reels ni en los mails: agregarla mejoraría el dato).
+- **Solo anota el sitio de producción** (comunidadmetalesjulio.com.ar y
+  metalesjulio.vercel.app): ni localhost, ni los tests, ni las vistas
+  previas de Vercel. Tampoco robots, vistas previas de links ni navegadores
+  automatizados. Durante un "Ver como" de HQ no cuenta un ingreso nuevo.
+- La única puerta para anotar es la función `registrar_evento()`: valida
+  todo contra listas fijas (las páginas de la app, `/perfil/:id` en vez del
+  id, los tres "sin cuenta", los orígenes y los aparatos) y descarta en
+  silencio lo que no pasa. **Frenos**:
+  5.000 eventos por día en total (`visitas_tope_diario()`, un solo lugar) y
+  300 por visitante en 24 horas. El contador del día solo suma lo que de
+  verdad se anotó; pasado el tope, no se toca más la base ese día y HQ
+  avisa qué días se llegó al tope (esos días se contó de menos). Peor caso
+  medido (alguien llenando el tope todos los días): unos 220 MB en 120
+  días (la base del plan gratis tiene 500 MB en total; en diciembre de 2026
+  usaba 18 MB). La tabla `visitas_eventos` no se puede leer por API.
+- Cualquiera puede llamar a `registrar_evento()` (tiene que ser así para
+  contar visitantes sin cuenta), así que alguien decidido podría inflar los
+  números: cambiando el código de visitante se saltea el freno de 300, y con
+  una cuenta recién creada puede inflar "crearon su cuenta". El tope de
+  5.000 por día lo limita. Son números para orientarse, no exactos; las
+  cuentas nuevas de verdad están en "Cuentas y perfiles", que sale de la
+  base y no se puede inflar.
+
+Qué muestra HQ (`EstadisticasPage`, una sola llamada a `admin_estadisticas()`,
+solo súper admins, con 7 / 30 / 90 días; la función no acepta más de 90):
+
+- Visitas: visitantes hoy y en el período, cuántos entraron con su cuenta,
+  páginas vistas, visitantes por día, de dónde llegan, desde qué aparato,
+  páginas más vistas, perfiles más visitados y sitios que mandaron gente.
+- De visitante a miembro: visitantes nuevos → quisieron participar → abrieron
+  el registro → crearon su cuenta, y de dónde llegaron los que se sumaron.
+  "Nuevo" = su primera visita cae en el período, sin contar a miembros que
+  entran desde un aparato nuevo (iniciaron sesión con una cuenta de antes).
+  "Crearon su cuenta" = ese navegador inició sesión con una cuenta creada en
+  las 24 horas anteriores.
+- Cuentas y perfiles (exactos, salen de la base): totales, cuentas sin
+  perfil, cuentas nuevas en el período.
+- Actividad: publicaciones activas (ofrecen / buscan), nuevas, mensajes,
+  conversaciones, me gusta, rubros y provincias.
+- Mails: estado de la invitación a clientes (mandándose o frenada, con el
+  motivo), enviadas, cuántos se sumaron después, bajas y rebotes; y el
+  recordatorio de perfil (cuántos lo recibieron y cuántos completaron).
+
+Cómo se ve (pedidos de Alan, 27 y 28/12/2026: "HQ queda igual, lo nuevo pasa
+a estadísticas. Poné menos gráficos y más números en box" y "que las
+estadísticas estén solo en una página, si no es demasiado y nadie las lee;
+las más importantes"). La página de HQ Metales no se tocó; todo lo nuevo
+vive en su propia sección del menú, "Estadísticas":
+
+- **A la vista, en una sola pantalla** (en la compu entra sin bajar casi
+  nada), solo visitas: los 4 recuadros (hoy, en el período, con su cuenta,
+  páginas vistas), el gráfico de visitantes por día y "De dónde llegan".
+- **Lo que ya está en HQ Metales no se repite** (28/12, Alan: "¿esto no está
+  en HQ?"): se sacaron "Perfiles completos" (= "Miembros totales" de HQ),
+  "Mensajes en el período" (HQ tiene "Mensajes totales") y "Publicaciones
+  activas" (HQ tiene la tabla; acá quedan ofrecen / buscan en el detalle).
+  "Cuentas nuevas en el período" pasó al detalle porque no es lo mismo que
+  "Nuevos (últimos 7 días)" de HQ: cuenta también a quien no completó el
+  perfil y sigue el período elegido.
+- **"Ver todo el detalle"** (un `<details>` cerrado de entrada): aparatos,
+  páginas y perfiles más vistos, sitios, el paso a paso de visitante a
+  miembro, cuentas nuevas, cuentas sin perfil, ofrecen / buscan, me gusta,
+  rubros, provincias y los mails. **Ningún número se repite** entre las dos
+  partes.
+- Si la invitación por mail está **frenada**, el aviso rojo va arriba de
+  todo, a la vista; si está andando, su estado queda en el detalle.
+- **Un solo gráfico** (visitantes por día). Se sacaron "Cuentas nuevas por
+  día" y "Mensajes por día"; la base sigue mandando esos datos por día, solo
+  no se muestran.
+- Recuadros (`Recuadros.tsx`): los grupos cortos (de dónde llegan, aparatos,
+  paso a paso, rubros) van en recuadros más chicos, uno por fila de datos,
+  con número y porcentaje (sobre la suma del grupo; el paso a paso, sobre los
+  visitantes nuevos, y ese primer recuadro no muestra "100%"). Lo que puede
+  ser largo (páginas, perfiles, sitios, provincias) va en listas con puesto,
+  nombre y número, sin barras. En el celular todos los recuadros van de a
+  dos.
+
+Cómo leer los números (también está en la pantalla):
+
+- "Visitante" = navegador: celular, compu y el navegador de adentro de
+  Instagram de la misma persona cuentan por separado; borrar los datos del
+  navegador la vuelve "nueva". Está escrito debajo de los números, no
+  escondido.
+- No se cuentan los navegadores donde entró un súper admin en los últimos
+  120 días (son del equipo), tampoco sus visitas de antes. Por eso un súper
+  admin no debería iniciar sesión en la compu o el celular de otra persona
+  (por ejemplo, en el local): ese navegador deja de contar hasta que se
+  borren esos datos, a los 120 días.
+- Las visitas se miden desde el día en que se active esto: antes no hay
+  datos.
+- Con muchísimos datos (el peor caso de arriba: alguien llenando el tope
+  durante meses), la vista de 90 días tarda unos 14 segundos medidos en el
+  banco de pruebas, y Supabase corta las consultas a los 8: podría no
+  cargar. 7 y 30 días siguen andando. No está medido en el Postgres real.
+- El gráfico es a mano (sin librería), de una sola serie, en un bronce
+  (`#9a7426`) que llega al contraste mínimo sobre blanco — el dorado de la
+  tienda no llega. Cada día se puede leer con el mouse, con el
+  teclado y como tabla ("Ver los números"). Los ejes usan solo números
+  enteros.
 
 ## Orden del feed ("Buscar en la comunidad")
 
@@ -392,16 +903,19 @@ versión**:
   en los dos lados: cliente (checkbox destildada, botón "+ Nueva
   publicación" deshabilitado, el compose de mensajes reemplazado por un
   aviso) y servidor (las policies `insert_own_publicaciones` e
-  `insert_mensajes` exigen `terminos_version_aceptada >= 1`, el número de
-  la versión 1).
+  `insert_mensajes` exigen `terminos_version_aceptada >= N`, con el número
+  de la versión vigente: hoy `>= 2`).
 
 **Para actualizar el texto en el futuro, son 2 pasos, no 1** (mismo patrón
 que ya existe con `CATEGORIES`/`CATEGORY_COLORS`, documentado en
 CLAUDE.md):
 1. Editar `TerminosContenido.tsx` con el texto nuevo.
 2. Subir `TERMINOS_VERSION_ACTUAL` en `terminos.ts`, **y** actualizar el
-   número correspondiente (`>= N`) en las dos policies de
-   `supabase-schema.sql` (`insert_own_publicaciones` e `insert_mensajes`).
+   número correspondiente (`>= N`) en las tres policies de
+   `supabase-schema.sql` (`insert_own_publicaciones`, `insert_mensajes` e
+   `insert_denuncia_tras_intercambio`). Y cambiar la línea fija "Última
+   actualización" de `TerminosContenido.tsx`. (Las vistas públicas no
+   dependen de la versión: sin cuenta se ve a todos.)
 
 Si se hace solo el paso 1 y no el 2, nadie se entera de que cambió nada —
 por eso el número vive hardcodeado en dos lugares en vez de en un solo
@@ -439,6 +953,16 @@ en todos los lugares que lo exigen (`terminos.ts` + las policies de
 `insert_denuncia_tras_intercambio`) — **hay que volver a correr
 `supabase-schema.sql` en el SQL Editor de Supabase para que este cambio
 tenga efecto real**, no alcanza con el deploy de `web/`.
+
+### Texto de diciembre 2026 — comunidad abierta (sin subir la versión)
+
+La sección 4 se reescribió para la comunidad abierta y el registro de
+visitas: qué se ve sin cuenta, que no hay que escribir teléfonos ni mails
+en los textos, cómo se cuentan las visitas y con qué servicios técnicos se
+comparten datos. **Es la única excepción a la regla de arriba**: por
+decisión de Alan, la versión sigue en 2 y nadie tiene que volver a aceptar.
+Detalle en "Comunidad abierta (diciembre 2026)" > "Términos y Condiciones
+de diciembre 2026".
 
 ### HQ Metales: cuántos aceptaron la versión vigente
 
@@ -481,6 +1005,13 @@ infraestructura aparte para detectarlo solo) — en cambio, va a ser un paso
 más a mano que se hace la próxima vez que se suba
 `TERMINOS_VERSION_ACTUAL`: juntar los emails de `profiles`/`auth.users` y
 mandar el aviso vía la API de Resend en ese mismo momento.
+
+**Con el texto de diciembre 2026 (comunidad abierta) este mail todavía no
+se mandó.** Como no se subió la versión, no sería para pedir que acepten de
+nuevo sino para contar el cambio. Ojo:
+el cupo de Resend es el mismo que usan la invitación a clientes y el
+recordatorio de perfil, así que mandarlo a todos de una vez puede dejar
+sin cupo a la invitación ese día.
 
 ## Moderación de publicaciones desde HQ Metales
 
@@ -630,8 +1161,8 @@ persona; internamente la tabla/rutas siguen llamándose "guardados" —
 técnico solo por el cambio de etiqueta), entre "Buscar en la comunidad" y
 "Mis publicaciones".
 
-A diferencia de los likes (públicos, cualquiera puede ver quién le dio
-like a qué), **lo guardado es privado** — la tabla `publicaciones_guardadas`
+A diferencia de los likes (públicos, cualquier miembro puede ver quién le
+dio like a qué), **lo guardado es privado** — la tabla `publicaciones_guardadas`
 solo deja leer la propia fila, no `using (true)` como `publicacion_likes`.
 
 **Bug encontrado y arreglado**: el botón de guardar (🔖) no se veía cambiar
@@ -651,13 +1182,20 @@ este patrón de ícono SVG propio en vez de depender de un emoji.
 ## Mini perfil público
 
 Clickeando el nombre de alguien en cualquier card de una publicación, se
-abre `/perfil/:userId` con sus datos públicos (nombre, provincia,
-descripción — nunca dni/cuit/email de cuenta ni la dirección exacta,
+abre `/perfil/:userId` con sus datos públicos (nombre, inicial del
+apellido, ciudad, provincia, descripción — nunca dni/cuit/email de cuenta ni la dirección exacta,
 mismo criterio que el buscador) y todas sus publicaciones juntas.
 
 Entrar a tu propio mini perfil no tiene mucho sentido (ya tenés "Mis
 publicaciones" y "Mi perfil" para eso) — se redirige directo a "Mi
 perfil" si `userId` coincide con la propia sesión.
+
+Desde la "Comunidad abierta" también se ve sin cuenta (vista
+`perfil_publico_publica`), solo para quien tiene al menos una publicación
+activa. Con cuenta rige lo mismo desde el 27/12/2026 (ver "A otra persona
+solo se llega por una publicación"). **Para miembros, la vista
+`perfil_publico` es de solo lectura** (ver "Arreglos de seguridad del mismo
+cambio": antes se podía modificar por la API).
 
 ## Reseñas y calificaciones: eliminadas de raíz
 
@@ -744,6 +1282,101 @@ de una conversación, dentro del propio modal de conversación
   si en el futuro se toca `notificar-mensaje` para mandarle a más de un
   destinatario a la vez.
 
+## Contactá a un administrador (diciembre 2026)
+
+**Pedido de Alan, para salir junto con la comunidad abierta**: que cualquier
+miembro registrado pueda escribirle al equipo "igual que un mensaje de la
+comunidad", pero pudiendo sumar fotos de su problema, y que el ida y vuelta
+quede registrado en la plataforma. En sus palabras: que llegue a los mensajes
+de HQ "DE 'PEPITO' hacia 'Administrador'", con 2 fotos como máximo y de tamaño
+reducido, que se responda desde la tabla de mensajes (la respuesta también
+puede llevar fotos) y que avise por mail a los súper admins, igual que una
+denuncia.
+
+- **Dónde está**: un renglón fijo arriba de todo en "Mensajes" (fuera de los
+  filtros de la lista). Antes del primer mensaje dice "Contactá a un
+  administrador"; después, "Administrador" con el último mensaje ("Vos: …"
+  si lo escribió la persona), la fecha y el globito rojo de respuestas sin
+  leer. Abre la ventana de la charla (`ConsultaAdminModal`).
+- **Solo miembros con perfil**: sin perfil completo, la ventana dice
+  "primero completá tu perfil". La base también lo exige
+  (`insert_consulta_propia`: perfil propio y no suspendido). **No** pide los
+  Términos vigentes, a propósito: alguien con un problema con los Términos
+  tiene que poder escribir.
+- **Tabla aparte, no `mensajes`**: `public.consultas_admin`. Una charla por
+  persona (todas sus filas con el mismo `usuario_id`); `de_admin` dice quién
+  escribió. No se usó `mensajes` porque ahí todo cuelga de una publicación y
+  de dos personas, y "el administrador" no es una persona (son todos los
+  súper admins).
+- **Fotos**: hasta 2 por mensaje (`MAX_FOTOS_CONSULTA` en el cliente y el
+  trigger `controlar_consulta_admin` en la base), comprimidas igual que las
+  de una publicación (`comprimirImagen`, 5MB como mucho). Van a un bucket
+  **privado**, `consultas-fotos` (no al público de publicaciones): se ven con
+  links firmados que vencen a la hora (`useUrlsFirmadas`). Siempre en la
+  carpeta de la persona (`{usuario_id}/...`), también las que manda HQ al
+  responder, para que ella las pueda ver. En Storage, cada persona sube, ve
+  y borra solo su carpeta (los súper admins, todas), y solo se pueden borrar
+  fotos que no quedaron en ningún mensaje (`foto_consulta_en_uso`): sirve
+  para limpiar lo subido en un envío que falló, sin poder borrar lo ya
+  mandado.
+- **Topes de la base** (`controlar_consulta_admin`): texto obligatorio, hasta
+  5000 caracteres, hasta 2 fotos de la carpeta de esa persona y 4 consultas
+  en 24 horas por persona (las respuestas de HQ no cuentan). La fecha y
+  "leído" los pone la base. Mismo filtro de lenguaje que los mensajes
+  (`contiene_insulto`).
+- **HQ Metales**: las consultas aparecen mezcladas en "Mensajes de la
+  comunidad" (`admin_listar_consultas()`), De "Pepito Pérez" → Para
+  "Administrador" (y al revés en las respuestas), con la etiqueta azul
+  "Consulta al administrador" en la columna Publicación, la roja "Sin
+  responder" en el último mensaje de una charla que espera respuesta,
+  "· N fotos" en el mensaje y "N consultas sin responder" al lado del
+  título. Tocar la etiqueta abre la charla con la caja para responder
+  (`AdminConsultaModal`). Se responde con `admin_responder_consulta`, la
+  única forma de escribir como administrador. Entran en el buscador y en
+  "Exportar a Excel"; la tarjeta "Mensajes totales" sigue contando solo los
+  mensajes entre miembros.
+- **Avisos por mail** (Edge Function `notificar-consulta`, webhook de
+  `insert` sobre `consultas_admin`, mismo secret `RESEND_API_KEY`):
+  - Mensaje de un miembro → a **info@metalesjulio.com.ar** (fija en la
+    función) y a las casillas del secret `AVISO_CONSULTAS_COPIA` de Edge
+    Functions (separadas por coma; van en un secret porque el código es
+    público), un pedido a Resend por cada una; si una casilla se repite, va un
+    solo mail. **No** se les avisa a los súper admins por su cuenta (decisión
+    de Alan, 28/12/2026: las consultas van a info@ y no al mail personal de
+    Bruno; las denuncias siguen yendo a los súper admins), con
+    asunto "📩 CONSULTA en Comunidad Metales Julio — Nombre", el texto
+    (hasta 1000 caracteres) y cuántas fotos mandó. Si la persona manda
+    varios seguidos, avisa solo el primero, hasta que HQ responda o pasen
+    24 horas.
+  - Respuesta de HQ → a la persona, sin el texto (solo "Respondieron tu
+    consulta" y el link), salvo que haya apagado los avisos en Mi perfil.
+    Varias respuestas en 15 minutos mandan un solo mail.
+  - La función va con **"Verify JWT" apagado**, igual que `notificar-denuncia`
+    (así el aviso que se copia de las denuncias funciona igual). Como
+    cualquiera que sepa su dirección le puede mandar un pedido, no usa nada
+    del pedido salvo el id: vuelve a leer la consulta de la base y solo avisa
+    si existe y se guardó hace menos de 15 minutos (así no se pueden mandar
+    mails inventados ni repetir uno viejo).
+  - Para que a alguien más del equipo le lleguen, sumar su casilla al secret
+    `AVISO_CONSULTAS_COPIA` (no hace falta volver a pegar la función). Para
+    cambiar la casilla fija, editar `CASILLA_HQ` en la función y volver a
+    pegarla en el Dashboard.
+- **Globito de "Mensajes"**: suma las respuestas de HQ sin leer. Al abrir la
+  charla quedan leídas (la persona solo puede tocar `leido_at` de las
+  respuestas de HQ, nada más).
+- **Si el sitio sale antes que el SQL** (los minutos entre publicar y correr
+  `contacto-administrador.sql`): el renglón se ve, pero mandar da error, y
+  HQ no ve consultas. Nada más se rompe.
+
+Archivos: `supabase/contacto-administrador.sql` (la migración; el mismo SQL
+está copiado en `supabase-schema.sql`; en los dos, el webhook se arma
+copiando el de denuncias, para no dejar la URL ni la clave en el repo),
+`supabase/functions/notificar-consulta/index.ts`, `web/src/utils/consultas.ts`,
+`web/src/components/consultas/`, `web/src/components/admin/AdminConsultaModal.tsx`,
+`web/src/hooks/useConsultaAdmin.ts`. Tests: `web/tests/unit/consultas.test.ts`,
+`web/tests/component/ContactoAdministrador.test.tsx`,
+`web/e2e/contacto-administrador.spec.ts`.
+
 ## Code splitting por ruta
 
 Cada página detrás del login se descarga en su propio archivo, bajo
@@ -769,10 +1402,18 @@ que la vista previa ya refleje lo que realmente se va a subir. Mientras
 se procesa, "Publicar" queda deshabilitado (si no, la publicación saldría
 sin las fotos).
 
-Si la versión comprimida termina pesando más que la original (pasa con
-fotos ya chicas o ya muy comprimidas), o si el navegador no soporta
-`createImageBitmap`, se sube la original tal cual — nunca bloquea la
-publicación por esto. Los GIF se excluyen a propósito (pasarlos por
+**Desde la comunidad abierta se sube siempre la versión recomprimida**,
+aunque pese más que la original (antes, en ese caso, se subía la
+original): volver a codificarla borra los datos ocultos de la cámara
+(EXIF), que pueden traer la ubicación GPS de donde se sacó la foto, y
+ahora las fotos las ve cualquiera. Las partes transparentes de una PNG
+quedan blancas (JPEG no tiene transparencia). Solo si el navegador no
+soporta `createImageBitmap` o no puede volver a codificarla se sube la
+original — nunca bloquea la publicación por esto —, y si es una JPEG, sin
+sus segmentos EXIF/XMP (`quitarApp1Jpeg`): de esos datos se conserva solo
+la orientación (un EXIF mínimo con ese único dato), para que una foto
+sacada con el celular vertical no se vea acostada. PNG y WebP en ese caso
+raro van tal cual. Los GIF se excluyen a propósito (pasarlos por
 canvas les rompe la animación). La única excepción son las HEIC, que
 nunca se suben tal cual (ver abajo).
 
@@ -848,6 +1489,10 @@ la inicial — "Sofia Rosemberg" se ve como "Sofia R." — vía
   admins): el panel de administración sigue viendo el apellido completo
   de todos — necesita la identidad real para moderar, no tiene sentido
   recortarla ahí.
+
+Para visitantes sin cuenta el recorte es además **en la base**: las vistas
+`comunidad_publicaciones_publica` y `perfil_publico_publica` ya mandan
+solo la primera letra del apellido (ver "Comunidad abierta").
 
 Si se agrega una pantalla nueva que muestre el nombre de otra persona,
 hay que usar `formatNombrePublico(nombre, apellido)` en vez de concatenar
@@ -1368,6 +2013,38 @@ por mail del freno, el 14/12/2026). Cubren:
 `invitaciones_clientes` desde el Table Editor. Los archivos para instalarlo
 (el SQL y la lista) quedaron en el Escritorio de Alan ("Invitacion por
 mail").
+
+## Nada de rejas ni portones (público: artesanos)
+
+**Pedido de Alan (27/12/2026)**: "no pongas rejas y portones ni nada que
+Bruno no quiera". La comunidad es de artesanos (joyería, platería criolla,
+orfebrería, cuchillería): Metales Julio les vende insumos a ellos, no a la
+herrería de obra. Antes de abrir la comunidad a cualquiera se sacó:
+
+- El rubro **"Rejas y portones"** de `CATEGORIES` (desplegable del buscador
+  y formularios). Una publicación que ya lo tenía lo conserva: el formulario
+  de editar lo sigue ofreciendo solo para esa publicación
+  (`opcionesDeRubro` en `EditarPublicacionModal`), si no el desplegable no
+  podía mostrarlo y al guardar se perdía.
+- El texto de ejemplo del buscador: ahora "Ej: mate de alpaca, anillo de
+  plata, cuchillo criollo..." (antes "Ej: soldadura, rejas, joyería,
+  torno...").
+- El de "Nueva publicación": ahora "Ej: Mate de alpaca con virola grabada"
+  (antes "Ej: Rejas de hierro a medida").
+- "rejas y portones" de la respuesta de Preguntas frecuentes sobre qué
+  oficios pueden participar (portada).
+
+- La bajada de la portada: ahora "Joyeros, plateros, orfebres,
+  cuchilleros, cinceladores y todos los oficios del metal…" (antes "Joyeros,
+  plateros, torneros, herreros, soldadores…"; aprobado por Alan el
+  27/12/2026), y lo mismo en la descripción que muestran Google y WhatsApp al
+  compartir el link (`web/index.html`).
+
+Quedan, sin tocar: los otros rubros (Herrería artística, Soldadura,
+Carpintería metálica, Torno y mecanizado) y la descripción de quiénes
+participan en los Términos. La lista de rubros
+quedó para que la revise Bruno (no tiene Platería criolla ni Cuchillería:
+esos trabajos caen en "Otros oficios").
 
 ## Próximas ideas (no implementadas, para charlar)
 

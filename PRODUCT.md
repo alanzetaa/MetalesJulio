@@ -13,7 +13,7 @@ Dos públicos con el mismo peso (confirmado por Alan, 29/11/2026):
 - Artesanos y oficios del metal (joyeros, plateros, herreros, soldadores, torneros, escultores y afines) que quieren mostrar sus trabajos y conseguir clientes.
 - Personas que buscan quién les haga un trabajo en metal o quieren comprar una artesanía.
 
-La portada pública les habla a los dos con un solo mensaje y un único llamado a sumarse.
+La portada pública les habla a los dos con un solo mensaje: sumarse (en el encabezado) o, antes, mirar los trabajos (el botón del hero).
 
 ## Product Purpose
 
@@ -28,7 +28,7 @@ Comunidad Metales Julio: los miembros publican lo que ofrecen o lo que buscan, e
 
 ## Operating Context
 
-- Sin registrarse solo se ve la portada, que funciona como puerta de entrada: muestra el total de miembros (`contar_miembros()`) y nada más de la comunidad, ni publicaciones, ni buscador, ni desglose por rubro. Por eso la portada no muestra trabajos de ejemplo.
+- Comunidad abierta (pedido de Bruno, diciembre 2026): sin registrarse se ven los trabajos y las búsquedas en "Buscar en la comunidad" y los perfiles públicos. Publicar, escribir, dar me gusta y guardar piden cuenta. La portada en sí sigue sin mostrar trabajos: tiene el contador de miembros y un botón que lleva a los trabajos (reglas.md, "Comunidad abierta").
 - Adentro: Buscar en la comunidad, Mis publicaciones, Guardados, Mensajes, Mi perfil y HQ Metales (administradores).
 - Ingreso con Google o con email y contraseña. La sesión no persiste entre recargas, por decisión del dueño.
 - El celular pesa mucho: el dueño pidió que el feed se sienta como Instagram en el teléfono (reglas.md).
@@ -38,7 +38,7 @@ Comunidad Metales Julio: los miembros publican lo que ofrecen o lo que buscan, e
 - React 19 + TypeScript + Vite en `web/`, CSS propio (sin Tailwind), Supabase (Postgres, Auth, Storage, Edge Functions). Cada push a `master` publica en Vercel (https://metalesjulio.vercel.app).
 - Todo lo visible va en español de Argentina, con voseo.
 - Aceptar los Términos y Condiciones es obligatorio para publicar o mandar mensajes; se pueden leer sin registrarse desde el pie de la portada.
-- Privacidad: DNI, CUIT y email de la cuenta nunca se muestran; de la ubicación solo se muestra la provincia.
+- Privacidad: DNI, CUIT, email de la cuenta, celular y dirección no se muestran en la comunidad (solo los ve el equipo de HQ); de la ubicación se muestran la ciudad y la provincia, y del apellido solo la inicial. Desde la comunidad abierta eso también lo ve quien no tiene cuenta.
 - Las reglas de negocio vigentes están en `reglas.md`. `CLAUDE.md` describe la versión vieja (`index.html`) y está desactualizado.
 
 ## Brand Commitments
@@ -56,7 +56,7 @@ Comunidad Metales Julio: los miembros publican lo que ofrecen o lo que buscan, e
 
 ## Product Principles
 
-1. La portada es una puerta: convence de sumarse sin mostrar contenido de la comunidad.
+1. Mirar es libre, participar pide cuenta: la portada convence y lleva a los trabajos; publicar y escribir requieren registro con DNI.
 2. Artesanos y quienes buscan pesan lo mismo.
 3. Ninguna promesa que el sistema no cumpla.
 4. El intercambio se queda adentro de la plataforma.

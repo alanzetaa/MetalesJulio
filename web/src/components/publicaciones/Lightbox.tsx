@@ -7,9 +7,11 @@ interface LightboxProps {
   index: number;
   onClose: () => void;
   onIndexChange: (index: number) => void;
+  /** Para fotos de la carpeta privada: foto -> link firmado (ver useUrlsFirmadas). */
+  urls?: Record<string, string>;
 }
 
-export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxProps) {
+export function Lightbox({ fotoPaths, index, onClose, onIndexChange, urls }: LightboxProps) {
   if (!fotoPaths || !fotoPaths.length) return null;
   const haySeveras = fotoPaths.length > 1;
 
@@ -40,7 +42,12 @@ export function Lightbox({ fotoPaths, index, onClose, onIndexChange }: LightboxP
         >
           <Icono nombre="anterior" tamano={22} />
         </button>
-        <FotoPublicacion className="lightbox-img" path={fotoPaths[index]} lazy={false} />
+        <FotoPublicacion
+          className="lightbox-img"
+          path={fotoPaths[index]}
+          lazy={false}
+          src={urls ? (urls[fotoPaths[index]] ?? "") : undefined}
+        />
         <button
           type="button"
           className="lightbox-nav lightbox-next"

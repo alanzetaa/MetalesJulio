@@ -45,8 +45,9 @@ export function buildMensajesCsv(mensajes: AdminMensajeRow[]): CsvTable {
   const headers = ["Fecha", "De", "Para", "Publicación", "Mensaje"];
   const filas = mensajes.map((m) => [
     formatFecha(m.created_at),
-    `${capitalizarNombre(m.remitente_nombre)} ${capitalizarNombre(m.remitente_apellido)}`,
-    `${capitalizarNombre(m.destinatario_nombre)} ${capitalizarNombre(m.destinatario_apellido)}`,
+    // .trim(): en las consultas al administrador, "Administrador" no tiene apellido.
+    `${capitalizarNombre(m.remitente_nombre)} ${capitalizarNombre(m.remitente_apellido)}`.trim(),
+    `${capitalizarNombre(m.destinatario_nombre)} ${capitalizarNombre(m.destinatario_apellido)}`.trim(),
     m.publicacion_titulo,
     m.cuerpo,
   ]);

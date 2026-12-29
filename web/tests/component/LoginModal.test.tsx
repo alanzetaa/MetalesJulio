@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { LoginModal } from "../../src/components/auth/LoginModal";
 import { ToastProvider } from "../../src/context/ToastContext";
 import { supabase } from "../../src/lib/supabaseClient";
+import { leerVolverA } from "../../src/utils/volverA";
 
 vi.mock("../../src/lib/supabaseClient", () => ({
   supabase: {
@@ -59,5 +60,31 @@ describe("LoginModal", () => {
       </ToastProvider>
     );
     expect(screen.queryByRole("button", { name: "Ingresar" })).not.toBeInTheDocument();
+  });
+});
+
+describe("LoginModal: ingreso con Google", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.sessionStorage.clear();
+  });
+
+  it("vuelve siempre a la portada del mismo sitio (la única dirección de la lista de Supabase)", async () => {
+    renderLogin();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Continuar con Google" }));
+    expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/" },
+    });
+  });
+
+  it("desde una página pública la anota para volver ahí; desde otra, borra lo anotado", async () => {
+    window.history.pushState({}, "", "/perfil/3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b");
+    renderLogin();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Continuar con Google" }));
+    expect(leerVolverA()).toBe("/perfil/3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b");
+    window.history.pushState({}, "", "/");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Continuar con Google" }));
+    expect(leerVolverA()).toBeNull();
   });
 });

@@ -8,6 +8,8 @@ export interface ConversationTarget {
   otraId: string;
   publicacionTitulo: string;
   otraNombre: string;
+  /** La publicación es de quien mira (en Mensajes); en el buscador nunca lo es. */
+  publicacionEsMia?: boolean;
 }
 
 /**

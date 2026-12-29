@@ -100,6 +100,35 @@ export type MensajeInsert = Omit<MensajeRow, "id" | "created_at" | "leido_at"> &
 };
 export type MensajeUpdate = { leido_at: string };
 
+/**
+ * "Contactá a un administrador" (ver reglas.md): la charla de cada miembro con
+ * HQ Metales. usuario_id es siempre el miembro; de_admin dice quién escribió.
+ */
+export type ConsultaAdminRow = {
+  id: string;
+  usuario_id: string;
+  de_admin: boolean;
+  cuerpo: string;
+  foto_paths: string[];
+  created_at: string;
+  leido_at: string | null;
+};
+// La base solo deja escribir en nombre propio y nunca como administrador (HQ
+// contesta con admin_responder_consulta); la fecha y "leído" los pone ella.
+export type ConsultaAdminInsert = { usuario_id: string; cuerpo: string; foto_paths?: string[] };
+export type ConsultaAdminUpdate = { leido_at: string };
+
+export type AdminConsultaRow = {
+  id: string;
+  created_at: string;
+  usuario_id: string;
+  usuario_nombre: string | null;
+  usuario_apellido: string | null;
+  de_admin: boolean;
+  cuerpo: string;
+  foto_paths: string[];
+};
+
 export type ContactoRow = {
   id: string;
   publicacion_id: string;
@@ -139,12 +168,14 @@ export type ComunidadPublicacionRow = {
   apellido: string;
   provincia: string | null;
   ciudad: string | null;
-  whatsapp: string | null;
-  instagram: string | null;
-  contacto_email: string | null;
   foto_paths: string[];
   likes_count: number;
 };
+// Misma forma para la vista de miembros (comunidad_publicaciones) y la de
+// visitantes sin cuenta (comunidad_publicaciones_publica, donde "apellido"
+// trae solo la inicial). Ninguna de las dos trae datos de contacto: se
+// sacaron de la vista porque la mensajería es exclusiva por el sitio (ver
+// reglas.md, "Comunidad abierta").
 
 export type MensajeDetalleRow = {
   id: string;
@@ -176,6 +207,9 @@ export type PerfilPublicoRow = {
   descripcion: string | null;
   created_at: string;
 };
+
+/** La vista para visitantes sin cuenta: lo mismo, sin la fecha de alta (no la usa ninguna pantalla). */
+export type PerfilPublicoPublicaRow = Omit<PerfilPublicoRow, "created_at">;
 
 // ---- Funciones (RPC) ----
 
@@ -263,6 +297,18 @@ export type StatsCategoriaRow = {
   cantidad: number;
 };
 
+export type RegistrarEventoArgs = {
+  p_visitante: string;
+  p_sesion: string;
+  p_evento: "vista" | "ingreso" | "sin_cuenta" | "registro_abierto";
+  p_ruta?: string | null;
+  p_detalle?: string | null;
+  p_origen?: string | null;
+  p_referente?: string | null;
+  p_dispositivo?: string | null;
+  p_perfil?: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -289,12 +335,20 @@ export type Database = {
       contactos: { Row: ContactoRow; Insert: ContactoInsert; Update: never; Relationships: [] };
       super_admins: { Row: SuperAdminRow; Insert: SuperAdminRow; Update: never; Relationships: [] };
       denuncias: { Row: DenunciaRow; Insert: DenunciaInsert; Update: never; Relationships: [] };
+      consultas_admin: {
+        Row: ConsultaAdminRow;
+        Insert: ConsultaAdminInsert;
+        Update: ConsultaAdminUpdate;
+        Relationships: [];
+      };
     };
     Views: {
       comunidad_publicaciones: { Row: ComunidadPublicacionRow; Relationships: [] };
       mensajes_detalle: { Row: MensajeDetalleRow; Relationships: [] };
       publicaciones_likes_count: { Row: PublicacionesLikesCountRow; Relationships: [] };
       perfil_publico: { Row: PerfilPublicoRow; Relationships: [] };
+      comunidad_publicaciones_publica: { Row: ComunidadPublicacionRow; Relationships: [] };
+      perfil_publico_publica: { Row: PerfilPublicoPublicaRow; Relationships: [] };
     };
     Functions: {
       contar_miembros: { Args: Record<string, never>; Returns: number };
@@ -309,10 +363,18 @@ export type Database = {
       admin_stats_mensajes_por_dia: { Args: Record<string, never>; Returns: StatsPorDiaRow[] };
       admin_listar_mensajes: { Args: Record<string, never>; Returns: AdminMensajeRow[] };
       admin_listar_denuncias: { Args: Record<string, never>; Returns: AdminDenunciaRow[] };
+      admin_listar_consultas: { Args: Record<string, never>; Returns: AdminConsultaRow[] };
+      admin_responder_consulta: {
+        Args: { p_usuario: string; p_cuerpo: string; p_foto_paths: string[] };
+        Returns: undefined;
+      };
       admin_listar_super_admins: { Args: Record<string, never>; Returns: AdminSuperAdminRow[] };
       admin_agregar_super_admin: { Args: { target_id: string }; Returns: void };
       admin_quitar_super_admin: { Args: { target_id: string }; Returns: void };
       registrar_baja_invitacion: { Args: { t: string }; Returns: boolean };
+      registrar_evento: { Args: RegistrarEventoArgs; Returns: undefined };
+      // La forma del JSON la valida y completa utils/estadisticas.ts.
+      admin_estadisticas: { Args: { p_dias: number }; Returns: unknown };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

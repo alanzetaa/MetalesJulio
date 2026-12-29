@@ -25,6 +25,16 @@ interface EditarPublicacionModalProps {
  * ver puedeEditarPublicacion). Las fotos se editan aparte (agregar/quitar
  * desde MisPublicacionCard), sin ese límite de tiempo.
  */
+/**
+ * Los rubros de la lista, más el que ya tiene la publicación si se sacó de la
+ * lista (por ejemplo "Rejas y portones"): sin esto, el desplegable no podía
+ * mostrarlo y al guardar se perdía el rubro.
+ */
+function opcionesDeRubro(actual: string | null | undefined): readonly string[] {
+  const lista: readonly string[] = CATEGORIES;
+  return actual && !lista.includes(actual) ? [...lista, actual] : lista;
+}
+
 export function EditarPublicacionModal({ item, onClose, onUpdated }: EditarPublicacionModalProps) {
   const { showToast } = useToast();
   const [tipo, setTipo] = useState<TipoPublicacion>("ofrezco");
@@ -85,7 +95,7 @@ export function EditarPublicacionModal({ item, onClose, onUpdated }: EditarPubli
   }
 
   return (
-    <Modal open={Boolean(item)} onClose={onClose} title="Editar publicación" maxWidth={460}>
+    <Modal open={Boolean(item)} onClose={onClose} title="Editar publicación" maxWidth={460} sinEscape>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <div className="form-row">
           <div className="field">
@@ -111,7 +121,7 @@ export function EditarPublicacionModal({ item, onClose, onUpdated }: EditarPubli
         <div className="form-row">
           <div className="field">
             <label htmlFor="editPubTitulo">Título *</label>
-            <input id="editPubTitulo" {...register("titulo")} />
+            <input id="editPubTitulo" maxLength={300} {...register("titulo")} />
             {errors.titulo && <p className="field-error">{errors.titulo.message}</p>}
           </div>
         </div>
@@ -120,7 +130,7 @@ export function EditarPublicacionModal({ item, onClose, onUpdated }: EditarPubli
             <label htmlFor="editPubCategoria">Rubro *</label>
             <select id="editPubCategoria" {...register("categoria")}>
               <option value="">Elegí un rubro</option>
-              {CATEGORIES.map((c) => (
+              {opcionesDeRubro(item?.categoria).map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -132,7 +142,11 @@ export function EditarPublicacionModal({ item, onClose, onUpdated }: EditarPubli
         <div className="form-row">
           <div className="field">
             <label htmlFor="editPubDescripcion">Descripción</label>
-            <textarea id="editPubDescripcion" rows={3} {...register("descripcion")} />
+            <textarea id="editPubDescripcion" rows={3} maxLength={5000} {...register("descripcion")} />
+            <p className="hint">
+              Se ve en la comunidad, también para quien no tiene cuenta. No pongas teléfonos, mails ni direcciones: te
+              escriben por mensaje.
+            </p>
           </div>
         </div>
         <div className="form-actions">

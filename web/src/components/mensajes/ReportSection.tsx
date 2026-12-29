@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { TERMINOS_VERSION_ACTUAL } from "../../constants/terminos";
 import { useToast } from "../../context/ToastContext";
 import { useDenuncia } from "../../hooks/useDenuncia";
 import { MOTIVOS_DENUNCIA, type MotivoDenuncia } from "../../constants/denuncias";
@@ -18,19 +20,37 @@ interface ReportSectionProps {
  * Metales) -- ni la persona denunciada se entera de que la denunciaron.
  */
 export function ReportSection({ target }: ReportSectionProps) {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const userId = session?.user.id;
   const { yaDenuncie, enviarDenuncia } = useDenuncia(userId, target);
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoDenuncia>(MOTIVOS_DENUNCIA[0].value);
   const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // Igual que mandar mensajes (ConversationModal): denunciar exige haber
+  // aceptado la versión ACTUAL de los Términos. La policy
+  // insert_denuncia_tras_intercambio lo exige igual del lado del servidor, y
+  // sin este aviso la persona se encontraba con un error crudo de la base.
+  const puedeDenunciar = profile?.terminos_version_aceptada === TERMINOS_VERSION_ACTUAL;
 
   if (yaDenuncie) {
     return (
       <p className="hint" style={{ margin: "10px 0 0" }}>
         Ya denunciaste a esta persona por esta conversación. HQ Metales lo va a revisar.
+      </p>
+    );
+  }
+
+  if (!puedeDenunciar) {
+    return (
+      <p className="hint" style={{ margin: "10px 0 0" }}>
+        Para denunciar, primero tenés que aceptar los Términos y Condiciones (actualizados) en{" "}
+        <button type="button" className="link-btn" onClick={() => navigate("/perfil")}>
+          Mi perfil
+        </button>
+        .
       </p>
     );
   }
@@ -79,6 +99,7 @@ export function ReportSection({ target }: ReportSectionProps) {
           <textarea
             rows={2}
             placeholder="Contanos más (opcional)"
+            maxLength={5000}
             value={comentario}
             onChange={(e) => setComentario(e.target.value)}
             style={{ width: "100%", marginBottom: 8 }}

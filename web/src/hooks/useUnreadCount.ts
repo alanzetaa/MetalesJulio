@@ -26,12 +26,22 @@ export function useUnreadCount() {
     queryKey: ["unreadCount", userId],
     enabled: Boolean(userId),
     queryFn: async () => {
-      const { count } = await supabase
-        .from("mensajes")
-        .select("*", { count: "exact", head: true })
-        .eq("destinatario_id", userId as string)
-        .is("leido_at", null);
-      return count ?? 0;
+      // Los mensajes de otros miembros y las respuestas del administrador
+      // ("Contactá a un administrador") que todavía no se vieron.
+      const [mensajes, respuestas] = await Promise.all([
+        supabase
+          .from("mensajes")
+          .select("*", { count: "exact", head: true })
+          .eq("destinatario_id", userId as string)
+          .is("leido_at", null),
+        supabase
+          .from("consultas_admin")
+          .select("id", { count: "exact", head: true })
+          .eq("usuario_id", userId as string)
+          .eq("de_admin", true)
+          .is("leido_at", null),
+      ]);
+      return (mensajes.count ?? 0) + (respuestas.error ? 0 : (respuestas.count ?? 0));
     },
   });
 

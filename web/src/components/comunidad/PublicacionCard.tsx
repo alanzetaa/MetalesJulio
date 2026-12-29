@@ -1,3 +1,4 @@
+import { fotosValidas } from "../../utils/fotosValidas";
 import { Link } from "react-router-dom";
 import type { ComunidadPublicacionRow } from "../../lib/database.types";
 import { FotoPublicacion } from "../ui/FotoPublicacion";
@@ -25,7 +26,7 @@ export function PublicacionCard({
   onMessage,
   onOpenFoto,
 }: PublicacionCardProps) {
-  const fotos = item.foto_paths ?? [];
+  const fotos = fotosValidas(item.foto_paths);
   const ubicacion = item.ciudad || item.provincia;
   const ubicacionSufijo = ubicacion ? ` · ${ubicacion}` : "";
 

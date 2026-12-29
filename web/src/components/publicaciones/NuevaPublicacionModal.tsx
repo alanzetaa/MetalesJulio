@@ -138,7 +138,7 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title="Nueva publicación" maxWidth={460}>
+    <Modal open={open} onClose={handleClose} title="Nueva publicación" maxWidth={460} sinEscape>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <div className="form-row">
           <div className="field">
@@ -164,7 +164,7 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
         <div className="form-row">
           <div className="field">
             <label htmlFor="pubTitulo">Título *</label>
-            <input id="pubTitulo" placeholder="Ej: Rejas de hierro a medida" {...register("titulo")} />
+            <input id="pubTitulo" placeholder="Ej: Mate de alpaca con virola grabada" maxLength={300} {...register("titulo")} />
             {errors.titulo && <p className="field-error">{errors.titulo.message}</p>}
           </div>
         </div>
@@ -189,8 +189,13 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
               id="pubDescripcion"
               rows={3}
               placeholder="Contá los detalles de este trabajo o artesanía"
+              maxLength={5000}
               {...register("descripcion")}
             />
+            <p className="hint">
+              Se ve en la comunidad, también para quien no tiene cuenta. No pongas teléfonos, mails ni direcciones: te
+              escriben por mensaje.
+            </p>
           </div>
         </div>
         <div className="form-row">
@@ -215,7 +220,7 @@ export function NuevaPublicacionModal({ open, onClose, onCreated }: NuevaPublica
               onChange={(e) => void handleFotoChange(e)}
             />
             <p className="hint">
-              Fotos del trabajo o artesanía. Máximo {MAX_FOTOS}, 5MB cada una.
+              Fotos del trabajo o artesanía. Máximo {MAX_FOTOS}, 5MB cada una. Se ven también sin cuenta.
             </p>
             <div className="pub-foto-preview-row">
               {previews.map((src) => (

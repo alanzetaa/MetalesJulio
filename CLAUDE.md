@@ -8,6 +8,11 @@
 > feed, notificaciones, etc.) viven en [reglas.md](reglas.md). Este archivo
 > todavía no se reescribió para documentar la arquitectura de `web/` —
 > tenerlo en cuenta antes de asumir que algo de acá sigue siendo así.
+>
+> **En particular, la regla "sin registrarte no ves nada" ya no rige**: desde
+> diciembre 2026 la comunidad es abierta (los trabajos y los perfiles se ven
+> sin cuenta; publicar, escribir, dar me gusta y guardar siguen pidiendo
+> registro). Ver reglas.md, "Comunidad abierta" y "Estadísticas de visitas".
 
 ## Qué es esto
 

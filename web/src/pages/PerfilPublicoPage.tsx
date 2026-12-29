@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -7,12 +7,13 @@ import { useToast } from "../context/ToastContext";
 import { useLightbox } from "../hooks/useLightbox";
 import { useLikes } from "../hooks/useLikes";
 import { useGuardados } from "../hooks/useGuardados";
+import { useVisitante } from "../context/VisitanteContext";
 import { PublicacionCard } from "../components/comunidad/PublicacionCard";
 import { ConversationModal } from "../components/mensajes/ConversationModal";
 import { Lightbox } from "../components/publicaciones/Lightbox";
 import type { ConversationTarget } from "../hooks/useConversationThread";
 import { capitalizarOracion, formatNombrePublico, iniciales } from "../utils/format";
-import type { ComunidadPublicacionRow, PerfilPublicoRow } from "../lib/database.types";
+import type { ComunidadPublicacionRow, PerfilPublicoPublicaRow } from "../lib/database.types";
 
 export function PerfilPublicoPage() {
   const { userId } = useParams<{ userId: string }>();
@@ -20,25 +21,34 @@ export function PerfilPublicoPage() {
   const { showToast } = useToast();
   const lightbox = useLightbox();
   const [conversationTarget, setConversationTarget] = useState<ConversationTarget | null>(null);
+  // Sin cuenta, el perfil se lee de las vistas públicas (apellido solo con la
+  // inicial; solo aparece quien tiene al menos una publicación activa). Ver
+  // reglas.md, "Comunidad abierta".
+  const { esVisitante, pedirCuenta } = useVisitante();
+  const sufijo = esVisitante ? "Publica" : "";
 
   const { misLikedIds, toggleLike } = useLikes(session?.user.id);
   const { guardadoIds, toggleGuardado } = useGuardados(session?.user.id);
 
   const { data: perfil, isLoading: isLoadingPerfil } = useQuery({
-    queryKey: ["perfilPublico", userId],
+    queryKey: ["perfilPublico" + sufijo, userId],
     enabled: Boolean(userId),
-    queryFn: async (): Promise<PerfilPublicoRow | null> => {
-      const { data } = await supabase.from("perfil_publico").select("*").eq("id", userId as string).maybeSingle();
+    queryFn: async (): Promise<PerfilPublicoPublicaRow | null> => {
+      const { data } = await supabase
+        .from(esVisitante ? "perfil_publico_publica" : "perfil_publico")
+        .select("*")
+        .eq("id", userId as string)
+        .maybeSingle();
       return data;
     },
   });
 
   const { data: publicaciones = [], isLoading: isLoadingPublicaciones } = useQuery({
-    queryKey: ["publicacionesDe", userId],
+    queryKey: ["publicacionesDe" + sufijo, userId],
     enabled: Boolean(userId),
     queryFn: async (): Promise<ComunidadPublicacionRow[]> => {
       const { data } = await supabase
-        .from("comunidad_publicaciones")
+        .from(esVisitante ? "comunidad_publicaciones_publica" : "comunidad_publicaciones")
         .select("*")
         .eq("autor_id", userId as string)
         .order("created_at", { ascending: false });
@@ -53,16 +63,28 @@ export function PerfilPublicoPage() {
   }
 
   async function handleToggleLike(id: string) {
+    if (esVisitante) {
+      pedirCuenta("me_gusta");
+      return;
+    }
     const errorMessage = await toggleLike(id);
     if (errorMessage) showToast(`Error: ${errorMessage}`);
   }
 
   async function handleToggleGuardado(id: string) {
+    if (esVisitante) {
+      pedirCuenta("guardar");
+      return;
+    }
     const errorMessage = await toggleGuardado(id);
     if (errorMessage) showToast(`Error: ${errorMessage}`);
   }
 
   function handleMessage(item: ComunidadPublicacionRow) {
+    if (esVisitante) {
+      pedirCuenta("mensaje");
+      return;
+    }
     setConversationTarget({
       publicacionId: item.id,
       otraId: item.autor_id,
@@ -84,7 +106,12 @@ export function PerfilPublicoPage() {
   if (!perfil) {
     return (
       <div className="app-content-inner">
-        <div className="empty-state">No encontramos este perfil.</div>
+        <div className="empty-state">
+          <p style={{ margin: 0 }}>No encontramos este perfil.</p>
+          <p style={{ margin: "10px 0 0" }}>
+            <Link to="/buscar">Ver los trabajos de la comunidad</Link>
+          </p>
+        </div>
       </div>
     );
   }
@@ -129,7 +156,7 @@ export function PerfilPublicoPage() {
           )}
         </div>
       </section>
-      <ConversationModal target={conversationTarget} onClose={() => setConversationTarget(null)} />
+      {!esVisitante && <ConversationModal target={conversationTarget} onClose={() => setConversationTarget(null)} />}
       <Lightbox
         fotoPaths={lightbox.fotos}
         index={lightbox.index}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../../lib/supabaseClient";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { useConversationThread, type ConversationTarget } from "../../hooks/useConversationThread";
@@ -25,6 +27,20 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const threadRef = useRef<HTMLDivElement | null>(null);
+  // A otra persona solo se llega por una publicación (ver reglas.md): el
+  // perfil de quien no tiene ninguna publicación a la vista no existe para el
+  // resto. En una conversación sobre una publicación propia, quien escribió
+  // puede no tener publicaciones: entonces su nombre va sin enlace, en vez de
+  // llevar a "No encontramos este perfil".
+  const otraId = target?.otraId;
+  const { data: perfilVisible = false } = useQuery({
+    queryKey: ["perfilVisible", otraId],
+    enabled: Boolean(otraId),
+    queryFn: async () => {
+      const { data } = await supabase.from("perfil_publico").select("id").eq("id", otraId as string).maybeSingle();
+      return Boolean(data);
+    },
+  });
 
   useEffect(() => {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
@@ -47,7 +63,9 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
 
   function irALaPublicacion() {
     onClose();
-    navigate(`/perfil/${target!.otraId}#pub-${target!.publicacionId}`);
+    // Si la publicación es propia, está en "Mis publicaciones" (antes llevaba
+    // al perfil de la otra persona, donde no estaba).
+    navigate(target!.publicacionEsMia ? "/publicaciones" : `/perfil/${target!.otraId}#pub-${target!.publicacionId}`);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -68,7 +86,12 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
     showToast(
       error.message.indexOf("personas nuevas por hora") !== -1
         ? "Alcanzaste el límite de mensajes a personas nuevas por hora. Podés seguir escribiéndole a alguien con quien ya hablaste, o esperar un rato."
-        : `Error al enviar: ${error.message}`
+        : error.message.indexOf("row-level security") !== -1
+          ? // La base solo deja escribir con una publicación de por medio: al
+            // autor de una publicación a la vista, o a quien ya le escribió a
+            // uno. Pasa si la publicación se borró antes de que respondieran.
+            "No se pudo enviar el mensaje: la publicación ya no está disponible."
+          : `Error al enviar: ${error.message}`
     );
   }
 
@@ -80,9 +103,13 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
             <span className="conv-avatar">{iniciales(target.otraNombre)}</span>
             <div>
               <h3>
-                <button type="button" className="link-btn" onClick={irAlPerfil}>
-                  {target.otraNombre}
-                </button>
+                {perfilVisible ? (
+                  <button type="button" className="link-btn" onClick={irAlPerfil}>
+                    {target.otraNombre}
+                  </button>
+                ) : (
+                  target.otraNombre
+                )}
               </h3>
               <p className="hint" style={{ margin: "2px 0 0" }}>
                 Sobre:{" "}
@@ -120,6 +147,7 @@ export function ConversationModal({ target, onClose }: ConversationModalProps) {
                 rows={2}
                 placeholder="Escribí tu mensaje..."
                 required
+                maxLength={5000}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />

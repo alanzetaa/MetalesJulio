@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabaseClient";
 import type { ComunidadPublicacionRow } from "../lib/database.types";
 
 export const COMUNIDAD_PUBLICACIONES_KEY = ["comunidadPublicaciones"];
+/** La misma lista leída sin cuenta, desde la vista pública (ver BuscarPage). */
+export const COMUNIDAD_PUBLICACIONES_PUBLICA_KEY = ["comunidadPublicacionesPublica"];
 
 /** Compartido entre BuscarPage y GuardadosPage -- ambos muestran publicaciones
  * de la vista comunidad_publicaciones y necesitan la misma lógica de like. */

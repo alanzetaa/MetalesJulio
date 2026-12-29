@@ -1,15 +1,18 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, BrowserRouter, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { urlParaMedicion } from "./utils/urlParaMedicion";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ErrorBoundary } from "./components/layout/ErrorBoundary";
 import { AppShell } from "./components/layout/AppShell";
 import { NewPasswordModal } from "./components/auth/NewPasswordModal";
+import { RegistroDeVisitas } from "./hooks/useRegistrarVisitas";
 import { PublicLandingPage } from "./pages/PublicLandingPage";
 import { SuspendedPage } from "./pages/stubs";
+import { borrarVolverA, leerVolverA } from "./utils/volverA";
 
 // Todo lo que vive detrás del login se carga en su propio "pedazo" de
 // código, bajo demanda -- ver reglas.md ("Code splitting por ruta"). Antes
@@ -27,6 +30,9 @@ const GuardadosPage = lazy(() => import("./pages/GuardadosPage").then((m) => ({ 
 const MensajesPage = lazy(() => import("./pages/MensajesPage").then((m) => ({ default: m.MensajesPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })));
 const SeguridadPage = lazy(() => import("./pages/SeguridadPage").then((m) => ({ default: m.SeguridadPage })));
+const EstadisticasPage = lazy(() =>
+  import("./pages/EstadisticasPage").then((m) => ({ default: m.EstadisticasPage }))
+);
 // Página pública del link de baja de la invitación por mail (sin login).
 const BajaPage = lazy(() => import("./pages/BajaPage").then((m) => ({ default: m.BajaPage })));
 
@@ -56,15 +62,26 @@ const queryClient = new QueryClient({
   },
 });
 
-function RootRoute() {
+export function RootRoute() {
   const { session, loadingSession, profile, loadingProfile } = useAuth();
-  if (loadingSession || (session && loadingProfile)) return null;
+  const cargando = loadingSession || Boolean(session && loadingProfile);
+  // Quien ingresó con Google desde el modo visitante (por ejemplo, desde el
+  // perfil de un artesano) vuelve a esa página en vez de ir al buscador (ver
+  // utils/volverA.ts). Se lee recién cuando ya hay sesión y perfil, y se borra
+  // al usarla, para que no se repita en otro ingreso.
+  const volverA = !cargando && session && profile ? leerVolverA() : null;
+  useEffect(() => {
+    if (volverA) borrarVolverA();
+  }, [volverA]);
+
+  if (cargando) return null;
   // A quien recién se registra y todavía no completó su perfil se lo manda
   // directo a "Mi perfil" primero, sin importar el orden visual del menú
   // (ver reglas.md/CLAUDE.md) -- antes esto siempre mandaba a "/buscar",
   // dejando a alguien sin perfil en una pantalla que no lo guiaba a
-  // completarlo.
-  if (session) return <Navigate to={profile ? "/buscar" : "/perfil"} replace />;
+  // completarlo. La página a la que volver se conserva para después de
+  // completar el perfil (PerfilPage).
+  if (session) return <Navigate to={profile ? (volverA ?? "/buscar") : "/perfil"} replace />;
   return <PublicLandingPage />;
 }
 
@@ -98,6 +115,14 @@ function AppRoutes() {
             }
           />
           <Route
+            path="/admin/estadisticas"
+            element={
+              <RequireSuperAdmin>
+                <EstadisticasPage />
+              </RequireSuperAdmin>
+            }
+          />
+          <Route
             path="/admin/seguridad"
             element={
               <RequireSuperAdmin>
@@ -121,12 +146,13 @@ export function App() {
             <AuthProvider>
               <AppRoutes />
               <NewPasswordModal />
+              <RegistroDeVisitas />
             </AuthProvider>
           </ToastProvider>
         </BrowserRouter>
       </QueryClientProvider>
-      <Analytics />
-      <SpeedInsights />
+      <Analytics beforeSend={(evento) => ({ ...evento, url: urlParaMedicion(evento.url) })} />
+      <SpeedInsights beforeSend={(evento) => ({ ...evento, url: urlParaMedicion(evento.url) })} />
     </ErrorBoundary>
   );
 }

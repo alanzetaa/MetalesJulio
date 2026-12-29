@@ -52,4 +52,21 @@ describe("extraerCiudad / formatCiudadSugerencia", () => {
     const resultado = { display_name: "x", address: { city: "Isidro Casanova", state: "Buenos Aires" } };
     expect(formatCiudadSugerencia(resultado)).toBe("Isidro Casanova, Buenos Aires");
   });
+
+  // La ciudad se ve en público (también sin cuenta): nunca puede salir del
+  // display_name, que en una dirección trae calle y altura.
+  it("sin ciudad reconocible devuelve solo la provincia, nunca el display_name con la dirección", () => {
+    const direccion = {
+      display_name: "1234, Calle Falsa, Barrio X, Santa Fe, Argentina",
+      address: { road: "Calle Falsa", house_number: "1234", state: "Santa Fe" },
+    };
+    expect(extraerCiudad(direccion)).toBe("");
+    expect(formatCiudadSugerencia(direccion)).toBe("Santa Fe");
+    expect(formatCiudadSugerencia(direccion)).not.toContain("Calle Falsa");
+  });
+
+  it("sin ciudad ni provincia devuelve vacío", () => {
+    expect(formatCiudadSugerencia({ display_name: "Calle Falsa 1234, Argentina", address: { road: "Calle Falsa" } })).toBe("");
+    expect(formatCiudadSugerencia({ display_name: "Calle Falsa 1234, Argentina" })).toBe("");
+  });
 });

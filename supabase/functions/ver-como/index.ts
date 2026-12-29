@@ -87,6 +87,18 @@ Deno.serve(async (req) => {
     return new Response("usuario no encontrado", { status: 404, headers: corsHeaders });
   }
 
+  // Primero se anota quién entra a qué cuenta (los Términos dicen que queda
+  // registrado). Si no se puede anotar, no se entra.
+  const { error: registroError } = await admin
+    .from("impersonaciones")
+    .insert({ admin_id: userData.user.id, target_id: targetId });
+  if (registroError) {
+    return new Response("no se pudo registrar el ingreso: " + registroError.message, {
+      status: 500,
+      headers: corsHeaders,
+    });
+  }
+
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
     type: "magiclink",
     email: targetEmail,
@@ -98,8 +110,6 @@ Deno.serve(async (req) => {
       headers: corsHeaders,
     });
   }
-
-  await admin.from("impersonaciones").insert({ admin_id: userData.user.id, target_id: targetId });
 
   return new Response(JSON.stringify({ email: targetEmail, hashedToken: linkData.properties.hashed_token }), {
     status: 200,

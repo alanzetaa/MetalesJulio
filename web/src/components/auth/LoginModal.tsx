@@ -1,3 +1,4 @@
+import { AvisoNavegadorInterno } from "./AvisoNavegadorInterno";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { supabase } from "../../lib/supabaseClient";
@@ -5,11 +6,21 @@ import { useToast } from "../../context/ToastContext";
 import { Modal } from "../ui/Modal";
 import { PassField } from "../ui/PassField";
 import { loginSchema, type LoginFormValues } from "./authSchemas";
+import { guardarVolverA } from "../../utils/volverA";
 
-const APP_URL = window.location.origin + window.location.pathname;
-
+// Siempre la portada ("/"), sin importar desde qué página se abrió: ahora
+// también se puede ingresar desde "Buscar en la comunidad" o un perfil (modo
+// visitante), y Supabase solo acepta volver a direcciones de su lista de
+// "Redirect URLs". Al volver, la portada manda a la página donde estaba la
+// persona (si venía del modo visitante, ver utils/volverA.ts), o si no a
+// /buscar o /perfil.
 export function loginConGoogle() {
-  void supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: APP_URL } });
+  // En la portada esto borra cualquier página vieja que hubiera quedado.
+  guardarVolverA(window.location.pathname);
+  void supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + "/" },
+  });
 }
 
 interface Props {
@@ -28,6 +39,9 @@ export function LoginModal({ open, onClose, onForgotPassword }: Props) {
   } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
   async function onSubmit(values: LoginFormValues) {
+    // Mismo criterio que con Google: desde la portada borra cualquier página
+    // vieja a la que volver; desde el modo visitante la deja anotada.
+    guardarVolverA(window.location.pathname);
     const { error } = await supabase.auth.signInWithPassword(values);
     if (error) {
       showToast(error.message);
@@ -46,6 +60,7 @@ export function LoginModal({ open, onClose, onForgotPassword }: Props) {
       >
         Continuar con Google
       </button>
+      <AvisoNavegadorInterno />
       <p className="divider-or">o ingresá con tu email</p>
       <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <div className="form-row">

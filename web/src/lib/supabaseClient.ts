@@ -30,6 +30,10 @@ export const supabase = createClient<Database, "public">(SUPABASE_URL ?? "", SUP
 
 export const FOTOS_BUCKET = "publicaciones-fotos";
 
+// Fotos de "Contactá a un administrador": carpeta PRIVADA (solo la persona y
+// HQ Metales), se ven con un link firmado que vence -- ver useUrlsFirmadas.
+export const CONSULTAS_BUCKET = "consultas-fotos";
+
 export function fotoUrl(path: string): string {
   return supabase.storage.from(FOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
 }

@@ -29,7 +29,7 @@ export function ResponderDenunciaModal({
   }
 
   return (
-    <Modal open={open} onClose={handleClose} title={`Escribirle a ${denuncianteNombre}`} maxWidth={480}>
+    <Modal open={open} onClose={handleClose} title={`Escribirle a ${denuncianteNombre}`} maxWidth={480} sinEscape>
       <p className="hint" style={{ marginTop: 0 }}>
         Se manda por mail desde soporte@comunidadmetalesjulio.com.ar, sobre la denuncia que hizo.
       </p>

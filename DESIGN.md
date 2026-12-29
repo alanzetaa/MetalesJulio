@@ -278,7 +278,7 @@ La portada es una columna de bandas de ancho completo que alternan material: car
 ### Named Rules
 **The Un Solo Llamado Rule.** Ingresar y Sumate gratis existen una sola vez, en el encabezado fijo que acompaña todo el scroll. No se repiten en el hero, en el contador ni al final de la página.
 
-**The Puerta Rule.** La portada no muestra contenido de la comunidad: ni trabajos, ni tarjetas de publicaciones, ni rubros, ni carruseles. El único dato a la vista es el total de miembros (ver PRODUCT.md).
+**The Puerta Rule.** La portada no muestra contenido de la comunidad en sí misma: ni trabajos, ni tarjetas de publicaciones, ni rubros, ni carruseles. El único dato a la vista es el total de miembros (ver PRODUCT.md). Desde la comunidad abierta (diciembre 2026) el hero tiene un solo botón, "Ver los trabajos de la comunidad", que lleva a /buscar; no se repite en el encabezado.
 
 ## Elevation & Depth
 
@@ -348,6 +348,7 @@ La pieza que da nombre al sistema.
 - **Filo del horizonte:** línea de 2px en el borde inferior, degradado `transparent → #FFB35C → transparent`, que respira (opacidad 0.5 ↔ 0.95, 3s, ida y vuelta).
 - **Chispas:** doce brasas de 2–4px en #FFC774 con halo, que nacen entre el 39% y el 61% del ancho, suben 440px con deriva lateral de −24 a 26px, titilan y se apagan (3.3–4.4s, demoras de 0 a 3.4s para que no se lea un patrón). Son decorativas (`aria-hidden`) y no capturan el puntero.
 - **Entrada:** titular, bajada y firma suben 16px en 0.9s con la curva de la portada, escalonados cada 0.08s, ya visibles desde el primer cuadro.
+- **Botón "Ver los trabajos de la comunidad"** (desde la comunidad abierta, diciembre 2026): píldora fantasma (`fj-btn-ghost`, 50px de alto, 14px) con flecha que se corre 3px al pasar el mouse, entre la bajada y la firma; sube con el resto de la entrada. En celular el texto puede pasar a dos líneas (13px). Es el único botón del hero: Ingresar y Sumate siguen solo en el encabezado.
 
 ### Brillo dorado
 Degradado de texto `linear-gradient(100deg, #9C7A45 20%, #F3DDB0 40%, #C9A76E 55%, #9C7A45 75%)` al 200% de ancho, recortado al texto, que se desplaza en loop (6s, lineal). Va solo en dos lugares: la segunda línea del titular y el número del contador. Su tope más oscuro da 4,9:1 sobre carbón, por eso solo se usa en tamaño display.

@@ -553,6 +553,9 @@ header{
   background:#fff;border-radius:var(--radius-lg);width:100%;max-width:520px;
   max-height:90vh;overflow-y:auto;padding:0;
 }
+/* Al abrirse, el foco pasa al cuadro entero (ver ui/Modal.tsx): sin marco
+   alrededor de todo el cuadro, los controles de adentro sí lo muestran. */
+.modal:focus{outline:none;}
 .modal-header{
   display:flex;justify-content:space-between;align-items:center;
   padding:20px 24px;border-bottom:1px solid var(--color-border);position:sticky;top:0;background:#fff;border-radius:var(--radius-lg) var(--radius-lg) 0 0;
@@ -679,6 +682,53 @@ header{
 .msg-compose{display:flex;gap:10px;align-items:center;}
 .msg-compose textarea{flex:1;resize:none;border-radius:18px !important;padding:12px 18px !important;}
 
+/* "Contactá a un administrador" (ver reglas.md): el renglón fijo de Mensajes,
+   la charla con fotos y la caja para escribir (la misma para la persona y
+   para HQ Metales). */
+.conv-list-admin{margin-bottom:18px;}
+.conv-item-admin{border-color:rgba(179,152,106,.55);background:linear-gradient(180deg,#fff,#fbf8f2);}
+.conv-avatar-admin{background:var(--color-primary);padding:8px;}
+.conv-avatar-admin img{width:100%;height:100%;object-fit:contain;display:block;}
+.consulta-titulo{display:flex;align-items:center;gap:12px;}
+.consulta-subtitulo{display:block;margin:2px 0 0;font-weight:400;font-size:12.5px;}
+.msg-bubble-autor{display:block;font-size:11px;opacity:.75;margin-bottom:2px;}
+.consulta-fotos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.consulta-foto{
+  width:96px;height:96px;padding:0;border:0;border-radius:10px;overflow:hidden;
+  cursor:zoom-in;background:rgba(128,128,128,.18);flex-shrink:0;
+}
+.consulta-foto img{width:100%;height:100%;object-fit:cover;display:block;}
+.consulta-foto .foto-no-disponible{width:100%;height:100%;font-size:10px;border-radius:10px;}
+.consulta-foto-cargando{display:block;width:100%;height:100%;}
+.consulta-compose{display:flex;flex-direction:column;gap:10px;}
+.consulta-compose textarea{
+  resize:vertical;min-height:84px;border-radius:14px !important;padding:12px 16px !important;
+  border:1px solid rgba(8,8,8,.2);font-family:inherit;font-size:14px;line-height:1.45;color:var(--color-text);background:#fff;
+}
+.consulta-compose textarea:focus{outline:2px solid var(--color-accent);outline-offset:1px;}
+.consulta-compose-pie{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.consulta-selector{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+.consulta-sumar-foto{padding:8px 14px;font-size:13px;}
+.consulta-sumar-foto.is-disabled{opacity:.5;pointer-events:none;}
+.consulta-selector-hint{font-size:12px;color:var(--color-muted);}
+.consulta-preview{position:relative;width:56px;height:56px;flex-shrink:0;}
+.consulta-preview img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid var(--color-border);display:block;}
+.consulta-preview button{
+  position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;
+  border:2px solid #fff;background:var(--color-primary);color:#fff;padding:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.admin-badge-consulta{background:#e0eef7;color:#0e4a6e;padding:3px 8px;border-radius:40px;font-size:10px;font-weight:700;white-space:nowrap;}
+.admin-badge-sin-responder{background:#fdecea;color:#b42318;padding:3px 8px;border-radius:40px;font-size:10px;font-weight:700;white-space:nowrap;}
+/* La columna "Publicación" es angosta: en una consulta, las dos etiquetas
+   van una debajo de la otra en vez de cortarse ("Sin responder" quedaba
+   tapada). */
+.admin-table td.admin-table-cell-consulta{white-space:normal;text-overflow:clip;}
+.admin-table-cell-consulta .admin-badge-consulta,
+.admin-table-cell-consulta .admin-badge-sin-responder{display:inline-block;margin:2px 0;}
+.admin-table-cell-consulta .admin-badge-consulta{margin-right:6px;}
+.admin-table-fotos{color:var(--color-muted);font-size:12px;}
+
 .toast{
   position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
   background:var(--color-primary);color:#fff;padding:14px 22px;border-radius:40px;
@@ -709,4 +759,204 @@ header{
   .logo-text strong{font-size:12px;margin-top:-2px;}
   .logo{gap:6px;}
   .logo-badge{height:26px;}
+}
+
+/* Modo visitante (sin cuenta) de "Buscar en la comunidad" y los perfiles
+   públicos -- ver VisitanteShell y reglas.md ("Comunidad abierta"). Mismo
+   encabezado oscuro de la app, sin menú lateral. */
+.btn-outline-light{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);}
+.btn-outline-light:hover{border-color:#fff;}
+/* Columna de toda la pantalla: con pocos trabajos, el pie queda abajo de todo
+   igual (y no apenas debajo del borde, como con un alto mínimo fijo). */
+.visitante-shell{display:flex;flex-direction:column;min-height:100vh;}
+.app-content-visitante{flex:1 0 auto;}
+.visitante-pie{
+  border-top:1px solid var(--color-border);padding:14px 24px 18px;text-align:center;
+}
+.visitante-pie .link-btn{color:var(--color-muted);font-weight:600;font-size:12.5px;}
+.visitante-pie .link-btn:hover{color:var(--color-text);}
+/* El lema del centro se superponía con "Ingresar" entre 821 y ~1015px de
+   ancho (el encabezado de visitante tiene dos botones a la derecha, más
+   anchos que el saludo + "Salir" de los miembros). */
+@media (max-width:1060px){
+  .app-topbar-visitante .app-slogan{display:none;}
+}
+/* En el celular: logo + Ingresar + Sumate en una sola fila (como la portada),
+   en vez de que los botones bajen a una segunda fila. Desde 560px y no desde
+   480px: entre 481 y ~535px el encabezado se partía en dos renglones. */
+@media (max-width:560px){
+  .app-topbar-visitante .app-topbar-row{flex-wrap:nowrap;padding:10px 14px;gap:8px;}
+  .app-topbar-visitante .logo-text strong{white-space:normal;font-size:12px;line-height:1.1;}
+  .app-topbar-visitante .logo-text span{display:none;}
+  .app-topbar-visitante .app-topbar-actions{flex-shrink:0;gap:10px;}
+  .app-topbar-visitante .btn-outline-light,
+  .app-topbar-visitante .btn-accent{font-size:12px;padding:9px 14px;}
+}
+@media (max-width:400px){
+  .btn-label-gratis{display:none;}
+}
+@media (max-width:350px){
+  .app-topbar-visitante .logo-text{display:none;}
+}
+
+/* HQ Metales > Estadísticas. Casi todo va en recuadros con números (pedido
+   de Alan: menos gráficos); el único gráfico, hecho a mano (sin librería),
+   es el de visitantes por día, de una sola serie, en un bronce de la familia de la marca que sí llega al
+   contraste mínimo sobre blanco (el dorado de la tienda no). */
+.est{--est-barra:#9a7426;--est-barra-hover:#b8913f;--est-grilla:#ebe8e3;}
+.est .app-section-head{margin-bottom:20px;}
+.est-filtros{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:26px;}
+.est-periodos{display:inline-flex;border:1px solid var(--color-border);border-radius:40px;padding:3px;background:#fff;}
+.est-periodo{
+  border:0;background:transparent;border-radius:40px;padding:8px 16px;
+  font-size:13px;font-weight:700;color:var(--color-muted);
+}
+.est-periodo:hover{color:var(--color-text);}
+.est-periodo.is-activo{background:var(--color-primary);color:#fff;}
+.est-periodo:focus-visible,.est-col:focus-visible{outline:2px solid var(--color-accent-text);outline-offset:2px;}
+.est-generado{font-size:12.5px;color:var(--color-muted);}
+.est-cuerpo{transition:opacity .2s;}
+.est-cuerpo.is-actualizando{opacity:.55;}
+.est-h3{font-size:20px;font-weight:800;margin:34px 0 14px;}
+.est-cuerpo > .est-h3:first-child{margin-top:0;}
+.est-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px;}
+.est-tile{
+  border:1px solid var(--color-border);border-left:4px solid var(--est-barra);
+  border-radius:var(--radius-lg);padding:16px 18px;background:#fff;box-shadow:var(--shadow);
+}
+.est-tile b{display:block;font-size:28px;font-weight:800;line-height:1.15;color:var(--color-text);}
+.est-tile span{display:block;font-size:12px;color:var(--color-muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+.est-tile small{display:block;font-size:12.5px;color:var(--color-muted);margin-top:6px;}
+/* Grupos (de dónde llegan, aparatos, paso a paso, rubros): recuadros más
+   chicos, que no se estiran si son pocos y entran de a dos en el celular. */
+.est-grupo{margin:22px 0 0;}
+.est-grupo-titulo{margin:0 0 10px;font-size:15.5px;font-weight:800;}
+.est-grupo .est-nota{margin:-4px 0 12px;}
+.est-tiles-chicos{grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:12px;}
+.est-tiles-chicos .est-tile{padding:13px 15px;box-shadow:none;}
+.est-tiles-chicos .est-tile b{font-size:22px;}
+.est-tiles-chicos .est-tile span{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--color-text);line-height:1.3;margin-top:3px;}
+.est-tiles-chicos .est-tile small{margin-top:4px;}
+/* auto-fill (no auto-fit): una lista sola no se estira a todo el ancho. */
+.est-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px;margin:22px 0 16px;}
+.est-card{
+  margin:0 0 16px;border:1px solid var(--color-border);border-radius:var(--radius-lg);
+  background:#fff;box-shadow:var(--shadow);padding:18px 20px 16px;min-width:0;
+}
+.est-grid .est-card{margin-bottom:0;}
+.est-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.est-card-head h3,.est-card-head h4{margin:0;font-size:15.5px;font-weight:800;}
+.est-card-sub{font-size:12.5px;color:var(--color-muted);}
+.est-nota{font-size:12.5px;color:var(--color-muted);margin:-6px 0 12px;}
+.est-nota-seccion{margin:-8px 0 14px;}
+.est-vacio{font-size:13.5px;color:var(--color-muted);margin:6px 0;}
+
+/* Columnas por día */
+/* Grilla de dos columnas: el eje a la izquierda (tan ancho como su número más
+   largo) y el gráfico a la derecha, con las fechas debajo en esa MISMA
+   columna. Antes las fechas iban aparte con un margen fijo de 32px y, con un
+   eje ancho ("15.000"), quedaban corridas respecto de sus días.
+   El padding de arriba deja lugar al número de la columna más alta. */
+.est-cols-wrap{
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:180px auto;
+  column-gap:8px;padding-top:16px;
+}
+.est-cols-eje{
+  grid-column:1;grid-row:1;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;
+  font-size:11px;color:var(--color-muted);font-variant-numeric:tabular-nums;
+  min-width:24px;margin:-6px 0;
+}
+.est-cols-plot{grid-column:2;grid-row:1;position:relative;min-width:0;}
+.est-cols-linea{position:absolute;left:0;right:0;height:1px;background:var(--est-grilla);}
+.est-cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px;}
+.est-col{
+  position:relative;flex:1;min-width:0;height:100%;
+  display:flex;align-items:flex-end;justify-content:center;cursor:default;
+}
+.est-col-barra{
+  position:relative;display:block;width:100%;max-width:24px;
+  background:var(--est-barra);border-radius:4px 4px 0 0;transition:background .12s;
+}
+.est-col.is-activa .est-col-barra{background:var(--est-barra-hover);}
+.est-col-valor{
+  position:absolute;bottom:100%;left:50%;transform:translateX(-50%);
+  margin-bottom:3px;font-size:11.5px;font-weight:700;color:var(--color-text);white-space:nowrap;
+}
+.est-tooltip{
+  position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;flex-direction:column;gap:1px;min-width:120px;
+  background:var(--color-primary);color:#fff;border-radius:8px;padding:8px 10px;
+  font-size:12px;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+.est-col .est-tooltip{bottom:auto;top:-8px;transform:translate(-50%,-100%);}
+.est-col .est-tooltip.est-tooltip-izq{left:0;transform:translate(0,-100%);}
+.est-col .est-tooltip.est-tooltip-der{left:auto;right:0;transform:translate(0,-100%);}
+.est-tooltip b{font-size:13.5px;}
+.est-tooltip span{color:rgba(255,255,255,.82);}
+.est-tooltip .est-tooltip-dia{color:rgba(255,255,255,.6);margin-top:2px;}
+.est-cols-fechas{
+  grid-column:2;grid-row:2;
+  display:flex;gap:2px;margin-top:6px;
+  font-size:11px;color:var(--color-muted);
+}
+.est-cols-fechas span{flex:1;min-width:0;white-space:nowrap;overflow:visible;}
+.est-tabla{margin-top:12px;font-size:13px;}
+.est-tabla summary{cursor:pointer;color:var(--color-accent-text);font-weight:700;font-size:12.5px;}
+.est-tabla table{border-collapse:collapse;margin-top:8px;width:100%;max-width:520px;}
+.est-tabla th,.est-tabla td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--est-grilla);font-variant-numeric:tabular-nums;}
+.est-tabla th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--color-muted);}
+
+/* Listas con números (páginas, perfiles, sitios, provincias): sin barras. */
+.est-lista{list-style:none;margin:0;padding:0;counter-reset:est-puesto;}
+.est-lista li{
+  counter-increment:est-puesto;display:grid;grid-template-columns:2.2ch minmax(0,1fr) auto;
+  align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--est-grilla);font-size:13.5px;
+}
+.est-lista li:first-child{border-top:0;padding-top:2px;}
+.est-lista li::before{content:counter(est-puesto);color:var(--color-muted);font-size:12px;font-variant-numeric:tabular-nums;}
+.est-lista-nombre{min-width:0;overflow-wrap:anywhere;line-height:1.3;}
+.est-lista-nombre a{color:var(--color-accent-text);font-weight:700;}
+.est-lista-valor{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;text-align:right;}
+@media (max-width:520px){
+  /* En el celular todos los recuadros van de a dos (si no, la página se hace
+     muy larga), con el número un poco más chico para que entren cifras grandes. */
+  .est-tiles,.est-tiles-chicos{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px;}
+  .est-tile,.est-tiles-chicos .est-tile{padding:13px 14px;}
+  .est-tile b,.est-tiles-chicos .est-tile b{font-size:22px;}
+  .est-tile span{font-size:11px;letter-spacing:.2px;}
+  .est-cols-wrap{grid-template-rows:150px auto;}
+  .est-fecha-secundaria{visibility:hidden;}
+}
+
+/* "Ver todo el detalle": lo que no es lo más importante queda cerrado de
+   entrada, para que la página entre en una sola pantalla. */
+.est-detalle{margin-top:26px;padding-top:20px;border-top:1px solid var(--color-border);}
+.est-detalle > summary{
+  display:inline-flex;align-items:center;gap:10px;cursor:pointer;list-style:none;
+  padding:10px 20px;border:1px solid var(--color-text);border-radius:40px;background:#fff;
+  font-size:13.5px;font-weight:700;color:var(--color-text);
+}
+.est-detalle > summary::-webkit-details-marker{display:none;}
+.est-detalle > summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s;}
+.est-detalle[open] > summary::after{transform:translateY(2px) rotate(225deg);}
+.est-detalle > summary:hover{background:var(--color-bg-soft);}
+.est-detalle > summary:focus-visible{outline:2px solid var(--color-accent-text);outline-offset:2px;}
+.est-detalle > .est-h3:first-of-type{margin-top:26px;}
+.est-estado{font-size:14px;margin:0 0 12px;padding:10px 14px;border-radius:var(--radius);background:var(--color-bg-soft);}
+.est-estado.is-ok strong{color:#166534;}
+.est-estado.is-frenado strong{color:#b91c1c;}
+.est-como{margin-top:28px;font-size:13.5px;color:var(--color-muted);}
+.est-como summary{cursor:pointer;font-weight:700;color:var(--color-text);}
+.est-como ul{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;}
+.est-como + .est-nota{margin:12px 0 0;}
+@media (prefers-reduced-motion:reduce){
+  .est-cuerpo,.est-col-barra,.est-detalle > summary::after{transition:none;}
+}
+
+/* "Mi perfil": aviso para quien había aceptado una versión anterior de los
+   Términos (ver PerfilPage y reglas.md, "Términos y Condiciones"). */
+.hint.terminos-cambiaron{
+  margin:0 0 12px;padding:10px 14px;border-radius:var(--radius);
+  background:#fbf6ec;border:1px solid #e6d6b4;color:var(--color-text);font-size:13.5px;
 }
