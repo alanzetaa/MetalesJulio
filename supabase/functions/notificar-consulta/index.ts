@@ -17,6 +17,9 @@
 // el aviso también le llegue a otras casillas además de info@, cargar el secret
 // AVISO_CONSULTAS_COPIA (Edge Functions > Secrets) con las casillas separadas
 // por coma.
+// Desde el 28/12/2026 (v2, "Avisos por mail blindados" en reglas.md): ANTES
+// de desplegar esta versión hay que correr supabase/blindar-avisos.sql
+// (agrega la columna avisado_at; sin ella esta función no manda nada).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -48,6 +51,8 @@ const MINUTOS_RESPUESTA = 15;
 const LARGO_MAXIMO_EN_MAIL = 1000;
 // Solo se avisa de consultas guardadas hace menos de esto (ver Deno.serve).
 const MINUTOS_VIGENCIA = 15;
+const VERSION = "notificar-consulta v2 (blindada)";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Consulta = {
   id: string;
@@ -142,7 +147,7 @@ async function avisarAHQ(admin: Admin, consulta: Consulta): Promise<Response> {
     </p>
     <p><strong>${escapeHtml(nombre)}</strong> le escribió al administrador en la Comunidad Metales Julio:</p>
     <p style="color:#555;white-space:pre-wrap;">"${escapeHtml(cuerpo)}"</p>
-    ${fotos > 0 ? `<p>Mandó ${fotos === 1 ? "1 foto" : `${fotos} fotos`} (se ven en HQ Metales).</p>` : ""}
+    ${fotos > 0 ? `<p>${fotos === 1 ? "Mandó 1 foto (se ve en HQ Metales)." : `Mandó ${fotos} fotos (se ven en HQ Metales).`}</p>` : ""}
     <p><a href="${SITE_URL}" style="color:#b3986a;">Entrá a HQ Metales para responder</a> (en "Mensajes de la comunidad").</p>
   `;
 
@@ -205,27 +210,61 @@ Deno.serve(async (req) => {
     return new Response("ignorado", { status: 200 });
   }
 
-  if (payload?.type !== "INSERT" || payload?.table !== "consultas_admin" || typeof payload?.record?.id !== "string") {
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+  // Para comprobar desde afuera qué versión quedó desplegada y si ya existe
+  // la columna avisado_at, sin mandar ningún mail.
+  if (payload?.type === "PING") {
+    const { error } = await admin.from("consultas_admin").select("avisado_at").limit(1);
+    return new Response(`${VERSION} · columna avisado_at: ${error ? "FALTA" : "ok"}`, { status: 200 });
+  }
+
+  if (payload?.type !== "INSERT" || payload?.table !== "consultas_admin" || typeof payload?.record?.id !== "string" || !UUID.test(payload.record.id)) {
     return new Response("ignorado", { status: 200 });
   }
 
   // La función queda con "Verify JWT" apagado, igual que notificar-denuncia:
-  // cualquiera que conozca su dirección le puede mandar un pedido. Por eso no
-  // se usa nada de lo que llega en el pedido salvo el id: la consulta se vuelve
-  // a leer de la base, y si no existe o no es de los últimos minutos (el aviso
-  // sale apenas se guarda), no se manda nada.
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: consulta } = await admin
+  // cualquiera que conozca su dirección le puede mandar un pedido (y aunque
+  // estuviera prendido, la clave pública del sitio alcanza). Por eso no se usa
+  // nada de lo que llega en el pedido salvo el id: la consulta se vuelve a leer
+  // de la base, y si no existe, no es de los últimos minutos (el aviso sale
+  // apenas se guarda) o ya se avisó (avisado_at), no se manda nada.
+  const { data: consulta, error: errorLectura } = await admin
     .from("consultas_admin")
-    .select("id, usuario_id, de_admin, cuerpo, foto_paths, created_at")
+    .select("id, usuario_id, de_admin, cuerpo, foto_paths, created_at, avisado_at")
     .eq("id", payload.record.id)
     .maybeSingle();
+  if (errorLectura) {
+    console.error("No se pudo leer la consulta:", errorLectura.message);
+    return new Response("error al leer la consulta", { status: 500 });
+  }
   if (!consulta) {
     return new Response("ignorado", { status: 200 });
+  }
+  if (consulta.avisado_at) {
+    return new Response("ignorado: ya se avisó", { status: 200 });
   }
   const edad = Date.now() - new Date(consulta.created_at).getTime();
   if (!(edad < MINUTOS_VIGENCIA * 60 * 1000)) {
     return new Response("ignorado: consulta vieja", { status: 200 });
+  }
+
+  // Se marca ANTES de seguir, y solo si nadie la marcó todavía: si llega dos
+  // veces el mismo id (o alguien repite el pedido a mano), uno solo sigue.
+  // Queda marcada aunque después no se mande el mail (por las reglas de abajo
+  // para no repetir avisos): "avisado_at" quiere decir "ya se resolvió".
+  const { data: marcada, error: errorMarca } = await admin
+    .from("consultas_admin")
+    .update({ avisado_at: new Date().toISOString() })
+    .eq("id", consulta.id)
+    .is("avisado_at", null)
+    .select("id");
+  if (errorMarca) {
+    console.error("No se pudo marcar la consulta como avisada:", errorMarca.message);
+    return new Response("error al marcar la consulta", { status: 500 });
+  }
+  if (!marcada || marcada.length === 0) {
+    return new Response("ignorado: ya se avisó", { status: 200 });
   }
 
   return consulta.de_admin

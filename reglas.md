@@ -1291,6 +1291,57 @@ de una conversación, dentro del propio modal de conversación
   si en el futuro se toca `notificar-mensaje` para mandarle a más de un
   destinatario a la vez.
 
+### Avisos por mail blindados (28/12/2026)
+
+**Problema que encontró una revisión independiente** (de antes de la
+comunidad abierta, no lo trajo ese cambio): las 3 Edge Functions de aviso
+(`notificar-denuncia`, `notificar-mensaje`, `notificar-consulta`) se pueden
+llamar desde afuera. "Verify JWT" no alcanza para frenarlo: la clave pública
+del sitio es un JWT válido. Y las dos primeras armaban el mail con lo que
+llegaba en el pedido:
+- `notificar-denuncia` metía el comentario **sin escapar** en el HTML:
+  cualquiera podía mandarles a los súper admins (el mail personal de Bruno)
+  un "🚨 DENUNCIA" falso desde nuestra casilla de notificaciones, con texto y
+  links a elección. Riesgo de phishing contra Bruno (regla de oro: nada que
+  ponga en riesgo su Instagram).
+- `notificar-mensaje` tomaba el destinatario y la fecha del pedido: se podía
+  llenar de avisos la casilla de cualquier miembro y gastar el cupo de
+  Resend (que comparten todos los avisos y las invitaciones).
+- `notificar-consulta` ya releía la consulta de la base, pero una reciente
+  (menos de 15 minutos) se podía repetir a mano todas las veces que uno
+  quisiera.
+
+**Cómo quedó (v2 de las 3 funciones + `supabase/blindar-avisos.sql`):**
+- Del pedido se usa **solo el id** (y tiene que tener forma de uuid). La fila
+  se vuelve a leer de la base; si no existe, es de hace más de 15 minutos o
+  ya tiene `avisado_at`, no se manda nada.
+- Antes de mandar, la función **marca la fila** en `avisado_at` con un
+  `update ... where avisado_at is null`: si llegan dos pedidos con el mismo
+  id, uno solo sigue. Queda marcada aunque después no se mande el mail (por
+  la ventana de agrupado, porque la persona apagó los avisos, etc.):
+  `avisado_at` quiere decir "ya se resolvió", no "se mandó un mail".
+- Los miembros no pueden tocar `avisado_at`: en `mensajes` y
+  `consultas_admin` solo pueden modificar `leido_at` (permiso por columna) y
+  en `denuncias` no hay política de update. Al crear la fila arranca siempre
+  vacía (`trigger_limpiar_avisado_at`), para que nadie apague el aviso de su
+  propio mensaje mandándola ya cargada.
+- En el mail de denuncia **todo lo que escribió alguien de la comunidad va
+  escapado** (nombres, título, comentario): el único link del mail es el del
+  sitio.
+- Si no se corrió el SQL (falta la columna), las funciones v2 **no mandan
+  nada** y responden error 500 (queda en los logs de la función).
+- **Para comprobar qué versión quedó desplegada sin mandar ningún mail**:
+  mandarle a la función un pedido `{"type":"PING"}`. La v2 responde por
+  ejemplo `notificar-denuncia v2 (blindada) · columna avisado_at: ok` (o
+  `FALTA` si no se corrió el SQL); las versiones viejas responden
+  `ignorado` y tampoco mandan nada.
+- Orden para desplegar: primero el SQL (las funciones viejas siguen andando
+  igual con la columna nueva), después las 3 funciones (Dashboard > Edge
+  Functions > cada una > Code > reemplazar todo > Deploy), después el PING.
+- Pruebas (fuera del repo, en el banco de la sesión): SQL sobre la base como
+  producción 25/25; funciones con Supabase y Resend simulados: consultas
+  45/45, denuncias + mensajes 47/47.
+
 ## Contactá a un administrador (diciembre 2026)
 
 **Pedido de Alan, para salir junto con la comunidad abierta**: que cualquier
@@ -1365,7 +1416,9 @@ denuncia.
     cualquiera que sepa su dirección le puede mandar un pedido, no usa nada
     del pedido salvo el id: vuelve a leer la consulta de la base y solo avisa
     si existe y se guardó hace menos de 15 minutos (así no se pueden mandar
-    mails inventados ni repetir uno viejo).
+    mails inventados ni repetir uno viejo). Desde la v2 (28/12/2026) además
+    la marca en `avisado_at` antes de mandar, así tampoco se puede repetir una
+    reciente: ver "Avisos por mail blindados" en la sección de Denuncias.
   - Para que a alguien más del equipo le lleguen, sumar su casilla al secret
     `AVISO_CONSULTAS_COPIA` (no hace falta volver a pegar la función). Para
     cambiar la casilla fija, editar `CASILLA_HQ` en la función y volver a

@@ -2280,6 +2280,47 @@ end $$;
 
 -- ===== Contactá a un administrador (fin) =====
 
+-- ===== Avisos por mail blindados (28/12/2026; espejo de supabase/blindar-avisos.sql) =====
+-- Las Edge Functions de aviso (v2) vuelven a leer la fila por su id y la
+-- marcan en avisado_at antes de mandar el mail; si ya estaba marcada, no
+-- mandan nada. Los miembros no la pueden cambiar (en mensajes y
+-- consultas_admin solo pueden modificar leido_at; en denuncias no hay update)
+-- y al crear la fila arranca siempre vacía. Ver reglas.md, "Avisos por mail
+-- blindados".
+alter table public.mensajes add column if not exists avisado_at timestamptz;
+alter table public.denuncias add column if not exists avisado_at timestamptz;
+alter table public.consultas_admin add column if not exists avisado_at timestamptz;
+
+create or replace function public.limpiar_avisado_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.avisado_at := null;
+  return new;
+end;
+$$;
+
+revoke all on function public.limpiar_avisado_at() from public, anon, authenticated;
+
+drop trigger if exists trigger_limpiar_avisado_at on public.mensajes;
+create trigger trigger_limpiar_avisado_at
+  before insert on public.mensajes
+  for each row execute function public.limpiar_avisado_at();
+
+drop trigger if exists trigger_limpiar_avisado_at on public.denuncias;
+create trigger trigger_limpiar_avisado_at
+  before insert on public.denuncias
+  for each row execute function public.limpiar_avisado_at();
+
+drop trigger if exists trigger_limpiar_avisado_at on public.consultas_admin;
+create trigger trigger_limpiar_avisado_at
+  before insert on public.consultas_admin
+  for each row execute function public.limpiar_avisado_at();
+
+-- ===== Avisos por mail blindados (fin) =====
+
 -- Después de correr todo lo de arriba, para convertir a alguien en súper
 -- admin: que se registre normalmente en el sitio con su email, y después
 -- correr (reemplazando el email):
