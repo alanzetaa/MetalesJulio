@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -17,6 +17,17 @@ import type { ComunidadPublicacionRow, PerfilPublicoPublicaRow } from "../lib/da
 
 export function PerfilPublicoPage() {
   const { userId } = useParams<{ userId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // "Volver a los trabajos": si se llegó desde otra página del sitio, vuelve
+  // a esa (con la búsqueda como estaba); si se entró directo por un link
+  // (Instagram, WhatsApp), no hay a dónde volver dentro del sitio y va a la
+  // lista de trabajos. El visitante no tiene el menú de los miembros, así que
+  // sin esto solo le quedaba la flecha del navegador.
+  const volver = () => {
+    if (location.key !== "default") navigate(-1);
+    else navigate("/buscar");
+  };
   const { session } = useAuth();
   const { showToast } = useToast();
   const lightbox = useLightbox();
@@ -121,6 +132,9 @@ export function PerfilPublicoPage() {
   return (
     <div className="app-content-inner">
       <section className="app-section">
+        <button type="button" className="link-btn perfil-volver" onClick={volver}>
+          ← Volver a los trabajos
+        </button>
         <div className="app-section-head" style={{ textAlign: "left" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <span className="conv-avatar" style={{ width: 56, height: 56, fontSize: 20 }}>

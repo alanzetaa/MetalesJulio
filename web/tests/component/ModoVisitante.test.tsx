@@ -448,3 +448,38 @@ describe("Comunidad abierta: miembros", () => {
     await waitFor(() => expect(screen.queryByText("MI PERFIL")).not.toBeInTheDocument());
   });
 });
+
+describe("Perfil público: 'Volver a los trabajos'", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prepararSupabase();
+  });
+
+  it("si se entró directo al perfil por un link, lleva a la lista de trabajos", async () => {
+    auth({ session: false });
+    armar(`/perfil/${AUTOR}`);
+    expect(await screen.findByRole("heading", { name: "Ana G." })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "← Volver a los trabajos" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Ana G." })).not.toBeInTheDocument());
+    expect(await screen.findByText("Anillo de plata cincelado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "← Volver a los trabajos" })).not.toBeInTheDocument();
+  });
+
+  it("si se llegó desde la lista, vuelve a la lista", async () => {
+    auth({ session: false });
+    armar("/buscar");
+    await screen.findByText("Anillo de plata cincelado");
+    await userEvent.click(screen.getByRole("link", { name: "Ana G." }));
+    expect(await screen.findByRole("heading", { name: "Ana G." })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "← Volver a los trabajos" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Ana G." })).not.toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Ana G." })).toBeInTheDocument();
+  });
+
+  it("un miembro también lo ve", async () => {
+    auth({ session: true, profile: PERFIL });
+    armar(`/perfil/${AUTOR}`);
+    expect(await screen.findByRole("heading", { name: "Ana G." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "← Volver a los trabajos" })).toBeInTheDocument();
+  });
+});
