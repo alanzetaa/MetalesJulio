@@ -3,10 +3,13 @@ import { test, expect, type Page } from "@playwright/test";
 // Dar me gusta en "Buscar en la comunidad" no puede mover la publicación de
 // lugar (ver reglas.md, "Orden del feed"): el 29/12/2026 Alan tocó el
 // corazón y la publicación "desapareció" — el me gusta cambiaba su puntaje
-// en el sorteo y la lista se reordenaba en el momento. Toda llamada a
-// Supabase se responde acá: ninguna sale a la base real.
+// en el sorteo y la lista se reordenaba en el momento. Ese mismo día, en el
+// perfil público de una persona, el corazón se pintaba pero el número no
+// subía hasta recargar. Toda llamada a Supabase se responde acá: ninguna sale
+// a la base real.
 
 const ANA = "5b1c2d3e-4f50-4617-8a9b-0c1d2e3f4a5c";
+const AUTOR = "9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a9a";
 
 function b64url(o: unknown) {
   return Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -24,7 +27,7 @@ const PUBLICACIONES = Array.from({ length: 30 }, (_, i) => ({
   descripcion: null,
   tipo: "ofrezco",
   created_at: HACE_10,
-  autor_id: "9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a9a",
+  autor_id: AUTOR,
   nombre: "cabiria",
   apellido: "pérez",
   provincia: "CABA",
@@ -82,6 +85,11 @@ async function mockear(page: Page, likes: string[]) {
   );
   await page.route("**/rest/v1/rpc/es_super_admin", (r) => r.fulfill(json(false)));
   await page.route("**/rest/v1/comunidad_publicaciones?**", (r) => r.fulfill(json(PUBLICACIONES)));
+  await page.route("**/rest/v1/perfil_publico?**", (r) =>
+    r.fulfill(
+      json([{ id: AUTOR, nombre: "cabiria", apellido: "pérez", provincia: "CABA", ciudad: null, descripcion: null, created_at: "2026-01-01T00:00:00Z" }])
+    )
+  );
   await page.route("**/rest/v1/publicacion_likes?**", (r) => {
     const metodo = r.request().method();
     if (metodo === "GET") return r.fulfill(json(likes.map((publicacion_id) => ({ publicacion_id }))));
@@ -133,6 +141,32 @@ for (const [ancho, alto] of [
         await expect(boton).toHaveAttribute("aria-pressed", "false");
         await mismosLugares(page, antes);
       }
+    });
+
+    test("en el perfil de una persona, el número de me gusta sube y baja al instante", async ({ page }) => {
+      await mockear(page, []);
+      await ingresar(page);
+      const primera = page.locator(".card").first();
+      const titulo = (await primera.locator(".card-name").innerText()).trim();
+      await primera.locator(`a[href="/perfil/${AUTOR}"]`).click();
+      await expect(page.getByRole("heading", { level: 2, name: /Cabiria/ })).toBeVisible();
+
+      const boton = page.locator(".card").filter({ has: page.getByText(titulo, { exact: true }) }).locator(".like-btn");
+      const numero = Number((await boton.innerText()).replace(/\D/g, ""));
+      await boton.click();
+      await expect(boton).toHaveAttribute("aria-pressed", "true");
+      await expect(boton).toContainText(String(numero + 1));
+      await boton.click();
+      await expect(boton).toHaveAttribute("aria-pressed", "false");
+      await expect(boton).toContainText(String(numero));
+      await boton.click();
+      await expect(boton).toContainText(String(numero + 1));
+
+      // Al volver a los trabajos, la misma publicación muestra el mismo número.
+      await page.getByRole("button", { name: /Volver a los trabajos/ }).click();
+      const enBuscar = page.locator(".card").filter({ has: page.getByText(titulo, { exact: true }) }).locator(".like-btn");
+      await expect(enBuscar).toHaveAttribute("aria-pressed", "true");
+      await expect(enBuscar).toContainText(String(numero + 1));
     });
   });
 }

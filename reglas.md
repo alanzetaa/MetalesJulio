@@ -1302,6 +1302,12 @@ solo se llega por una publicación"). **Para miembros, la vista
 `perfil_publico` es de solo lectura** (ver "Arreglos de seguridad del mismo
 cambio": antes se podía modificar por la API).
 
+Dar o sacar un me gusta desde el perfil **cambia el número al instante**,
+igual que en "Buscar" (29/12/2026: antes el corazón se pintaba pero el
+número no subía hasta recargar la página, porque `useLikes` solo
+actualizaba la lista de la comunidad y no la del perfil, clave
+`["publicacionesDe", userId]`). Prueba en `e2e/megusta-no-mueve.spec.ts`.
+
 ## Reseñas y calificaciones: eliminadas de raíz
 
 **Decisión de raíz de Bruno (dueño del proyecto)**: la plataforma **no

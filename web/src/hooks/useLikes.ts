@@ -5,6 +5,15 @@ import type { ComunidadPublicacionRow } from "../lib/database.types";
 export const COMUNIDAD_PUBLICACIONES_KEY = ["comunidadPublicaciones"];
 /** La misma lista leída sin cuenta, desde la vista pública (ver BuscarPage). */
 export const COMUNIDAD_PUBLICACIONES_PUBLICA_KEY = ["comunidadPublicacionesPublica"];
+/** Las publicaciones de una persona, en su perfil público: [PREFIJO, userId]. */
+export const PUBLICACIONES_DE_KEY = "publicacionesDe";
+
+/** Suma (o resta) me gusta a una publicación en una lista ya cargada. */
+function cambiarLikes(prev: ComunidadPublicacionRow[] | undefined, id: string, delta: number) {
+  return prev?.map((p) =>
+    p.id === id ? { ...p, likes_count: Math.max(0, (Number(p.likes_count) || 0) + delta) } : p
+  );
+}
 
 /** Compartido entre BuscarPage y GuardadosPage -- ambos muestran publicaciones
  * de la vista comunidad_publicaciones y necesitan la misma lógica de like. */
@@ -24,6 +33,19 @@ export function useLikes(userId: string | undefined) {
     },
   });
 
+  // El número del corazón se actualiza en todas las listas cargadas donde
+  // aparece la publicación: la comunidad (Buscar y Favoritos) y el perfil
+  // público de su autor. Antes solo en la primera: en el perfil el corazón se
+  // pintaba pero el número no subía hasta recargar (29/12/2026).
+  function actualizarNumeros(id: string, delta: number) {
+    queryClient.setQueryData<ComunidadPublicacionRow[]>(COMUNIDAD_PUBLICACIONES_KEY, (prev) =>
+      cambiarLikes(prev, id, delta)
+    );
+    queryClient.setQueriesData<ComunidadPublicacionRow[]>({ queryKey: [PUBLICACIONES_DE_KEY] }, (prev) =>
+      cambiarLikes(prev, id, delta)
+    );
+  }
+
   async function toggleLike(id: string): Promise<string | null> {
     if (!userId) return null;
     const yaLiked = misLikedIds.has(id);
@@ -39,18 +61,12 @@ export function useLikes(userId: string | undefined) {
         next.delete(id);
         return next;
       });
-      queryClient.setQueryData<ComunidadPublicacionRow[]>(COMUNIDAD_PUBLICACIONES_KEY, (prev) =>
-        (prev ?? []).map((p) =>
-          p.id === id ? { ...p, likes_count: Math.max(0, (Number(p.likes_count) || 0) - 1) } : p
-        )
-      );
+      actualizarNumeros(id, -1);
     } else {
       const { error } = await supabase.from("publicacion_likes").insert({ publicacion_id: id, user_id: userId });
       if (error) return error.message;
       queryClient.setQueryData<Set<string>>(likesKey, (prev) => new Set(prev).add(id));
-      queryClient.setQueryData<ComunidadPublicacionRow[]>(COMUNIDAD_PUBLICACIONES_KEY, (prev) =>
-        (prev ?? []).map((p) => (p.id === id ? { ...p, likes_count: (Number(p.likes_count) || 0) + 1 } : p))
-      );
+      actualizarNumeros(id, 1);
     }
     return null;
   }

@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useLightbox } from "../hooks/useLightbox";
-import { useLikes } from "../hooks/useLikes";
+import { useLikes, PUBLICACIONES_DE_KEY } from "../hooks/useLikes";
 import { useGuardados } from "../hooks/useGuardados";
 import { useVisitante } from "../context/VisitanteContext";
 import { PublicacionCard } from "../components/comunidad/PublicacionCard";
@@ -63,7 +63,7 @@ export function PerfilPublicoPage() {
   });
 
   const { data: publicaciones = [], isLoading: isLoadingPublicaciones } = useQuery({
-    queryKey: ["publicacionesDe" + sufijo, userId],
+    queryKey: [PUBLICACIONES_DE_KEY + sufijo, userId],
     enabled: Boolean(userId),
     queryFn: async (): Promise<ComunidadPublicacionRow[]> => {
       const { data } = await supabase
