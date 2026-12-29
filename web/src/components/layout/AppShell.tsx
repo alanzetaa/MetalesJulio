@@ -14,6 +14,7 @@ import { esRutaPublica } from "../../utils/rutasPublicas";
 import { borrarBusqueda, borrarVolverA, guardarVolverA } from "../../utils/volverA";
 import { Sidebar } from "./Sidebar";
 import { VisitanteShell } from "./VisitanteShell";
+import { AvisosCampana } from "./AvisosCampana";
 import { Icono } from "../ui/Icono";
 
 /**
@@ -172,9 +173,20 @@ function MiembroShell({ onSalir }: { onSalir: () => Promise<void> }) {
           </Link>
           <span className="app-slogan">Un lugar para crecer entre todos</span>
           <div className="app-topbar-actions">
+            {/* En celular se ve solo el nombre (sin "Hola,"): con la campanita
+                al lado, un nombre mediano ("Juan Pablo") ya no entraba en un
+                renglón y el encabezado pasaba a dos (ver global.css). */}
             <span className="auth-greeting">
-              Hola{profile ? `, ${capitalizarNombre(profile.nombre)}` : ""}
+              {profile ? (
+                <>
+                  <span className="auth-greeting-hola">Hola, </span>
+                  {capitalizarNombre(profile.nombre)}
+                </>
+              ) : (
+                "Hola"
+              )}
             </span>
+            <AvisosCampana />
             <button type="button" className="btn btn-dark" id="logoutBtn" onClick={() => void salir()}>
               Salir
             </button>

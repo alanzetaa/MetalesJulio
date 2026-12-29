@@ -2321,6 +2321,100 @@ create trigger trigger_limpiar_avisado_at
 
 -- ===== Avisos por mail blindados (fin) =====
 
+-- ===== Avisos de me gusta (campanita) (29/12/2026; espejo de supabase/avisos-me-gusta.sql) =====
+-- La campanita del encabezado: cuántos me gusta recibieron mis publicaciones
+-- en el último mes, sin decir quién los dio. Ver reglas.md, "Avisos de me
+-- gusta (campanita)".
+-- 1) Hasta cuándo vio cada persona sus avisos de me gusta. Nadie la lee ni la
+--    escribe directo: solo las dos funciones de abajo, cada una con la fila
+--    de quien la llama.
+create table if not exists public.avisos_vistos (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  me_gusta_vistos_at timestamptz not null default now()
+);
+
+alter table public.avisos_vistos enable row level security;
+revoke all on public.avisos_vistos from anon, authenticated;
+
+-- 2) Los me gusta que recibieron MIS publicaciones en los últimos 30 días,
+--    agrupados por publicación y por día (en hora argentina). Solo
+--    cantidades: nunca quién los dio. "nuevos" = los que llegaron después de
+--    la última vez que abrí la campanita (si nunca la abrí, todos).
+--    No cuenta los me gusta que alguien se haya dado a sí mismo.
+create or replace function public.mis_avisos_me_gusta()
+returns table (
+  publicacion_id uuid,
+  titulo text,
+  dia date,
+  cantidad integer,
+  nuevos integer,
+  ultimo_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with yo as (
+    select auth.uid() as id
+  ),
+  visto as (
+    select v.me_gusta_vistos_at as hasta
+    from public.avisos_vistos v
+    join yo on v.user_id = yo.id
+  )
+  select p.id,
+         p.titulo,
+         (l.created_at at time zone 'America/Argentina/Buenos_Aires')::date as dia,
+         count(*)::integer as cantidad,
+         count(*) filter (
+           where not exists (select 1 from visto) or l.created_at > (select hasta from visto)
+         )::integer as nuevos,
+         max(l.created_at) as ultimo_at
+  from public.publicacion_likes l
+  join public.publicaciones p on p.id = l.publicacion_id
+  join yo on p.user_id = yo.id
+  where l.user_id <> yo.id
+    and l.created_at >= now() - interval '30 days'
+  group by p.id, p.titulo, (l.created_at at time zone 'America/Argentina/Buenos_Aires')::date
+  order by max(l.created_at) desc
+  limit 30;
+$$;
+
+revoke all on function public.mis_avisos_me_gusta() from public, anon;
+grant execute on function public.mis_avisos_me_gusta() to authenticated;
+
+-- 3) "Ya los vi": se llama al abrir la campanita, con la fecha del último me
+--    gusta que se mostró (p_hasta). Así uno que llega justo mientras se abre
+--    la lista no se marca como visto sin haberse mostrado. Nunca va para
+--    atrás ni más allá de ahora. El sitio manda la fecha tal cual la
+--    devolvió la lista, con microsegundos: recortada a milésimas, ese último
+--    me gusta quedaría después de "visto hasta" y seguiría como nuevo.
+create or replace function public.marcar_avisos_me_gusta_vistos(p_hasta timestamptz default null)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_hasta timestamptz := least(coalesce(p_hasta, now()), now());
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+  insert into public.avisos_vistos (user_id, me_gusta_vistos_at)
+  values (auth.uid(), v_hasta)
+  on conflict (user_id) do update
+    set me_gusta_vistos_at = greatest(public.avisos_vistos.me_gusta_vistos_at, excluded.me_gusta_vistos_at);
+end;
+$$;
+
+revoke all on function public.marcar_avisos_me_gusta_vistos(timestamptz) from public, anon;
+grant execute on function public.marcar_avisos_me_gusta_vistos(timestamptz) to authenticated;
+
+-- ===== Avisos de me gusta (campanita) (fin) =====
+
 -- Después de correr todo lo de arriba, para convertir a alguien en súper
 -- admin: que se registre normalmente en el sitio con su email, y después
 -- correr (reemplazando el email):

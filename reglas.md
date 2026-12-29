@@ -1160,6 +1160,86 @@ permiso del navegador todavía no se pidió (`Notification.permission ===
 "default"`) — una vez concedido o rechazado, desaparece (el navegador ya
 decidió, no hay nada más que pedir desde acá).
 
+## Avisos de me gusta (campanita) (29/12/2026)
+
+Pedido de Alan: que la persona se entere **adentro de la plataforma** (no
+por mail) de que alguien le puso me gusta a una de sus publicaciones. Eligió
+(entre varias opciones) una **campanita en el encabezado con una lista**, y
+que diga **solo cuántos** me gusta llegaron, **no quién** los dio — igual
+que el resto del sitio, donde nadie ve quién dio me gusta (cada cuenta lee
+solo sus propios me gusta, ver "Comunidad abierta").
+
+**Qué se ve** (`AvisosCampana.tsx`, en el encabezado de la app logueada,
+entre el saludo y "Salir"; en celular, entre el saludo y el menú; los
+visitantes no la ven):
+
+- La campanita con un número rojo (el mismo `nav-badge` de "Mensajes") con
+  la cantidad de me gusta nuevos; hasta 99, después "99+". Sin nuevos, la
+  campanita sola. Para lectores de pantalla: "Avisos: 3 me gusta nuevos".
+- Al tocarla se abre un panel "Avisos · Me gusta del último mes" con un
+  renglón por **publicación y día** (en hora argentina), lo más reciente
+  arriba, como mucho 30 renglones:
+  - "Tu publicación **Anillo de plata** recibió 2 me gusta nuevos" (todos
+    nuevos), "… recibió 3 me gusta, 1 nuevo" (algunos ya vistos) o "…
+    recibió 4 me gusta" (ninguno nuevo); debajo, "hoy", "ayer" o "26/12".
+  - Los nuevos van resaltados en crema con una raya dorada a la izquierda.
+  - Tocar un renglón (o "Ver mis publicaciones", al pie) lleva a "Mis
+    publicaciones".
+  - Sin me gusta en el último mes: "Todavía no tenés avisos. Cuando alguien
+    le ponga me gusta a una de tus publicaciones, te vas a enterar acá."
+- Se cierra con Escape (y el foco vuelve a la campanita), tocando afuera o
+  al cambiar de página.
+- **En celular (hasta 600px) el saludo muestra solo el nombre**, sin
+  "Hola," ("Ana" en vez de "Hola, Ana"), y la campanita mide 32px y va
+  pegada al botón del menú. Motivo, medido con Playwright: con la campanita
+  al lado, un nombre mediano ("Juan Pablo", "Guadalupe") pasaba el
+  encabezado a dos renglones en pantallas de 390px, donde antes entraba en
+  uno. Con esos ajustes el encabezado mide **lo mismo que antes** de la
+  campanita para 6 nombres de largo distinto en todos los anchos de 320 a
+  1366px, en Chromium y en WebKit (los nombres muy largos, como "María de
+  los Ángeles", ya pasaban a dos renglones antes y siguen igual). En
+  computadora sigue diciendo "Hola, Nombre".
+
+**Cómo funciona** (`supabase/avisos-me-gusta.sql`, espejo en
+`supabase-schema.sql`):
+
+- `mis_avisos_me_gusta()` (security definer, solo `authenticated`): los me
+  gusta de los últimos 30 días a **mis** publicaciones, agrupados por
+  publicación y día. Devuelve `publicacion_id, titulo, dia, cantidad,
+  nuevos, ultimo_at` — ninguna columna dice quién dio el me gusta. No cuenta
+  los que alguien se dio a sí mismo.
+- "Nuevos" = los que llegaron después de `avisos_vistos.me_gusta_vistos_at`
+  (una fila por persona; si nunca abrió la campanita, todos son nuevos). La
+  tabla está cerrada: nadie la lee ni la escribe directo, solo las dos
+  funciones, cada una con la fila de quien la llama.
+- `marcar_avisos_me_gusta_vistos(p_hasta)`: se llama al abrir la campanita,
+  con la fecha del último me gusta que **se mostró** (así uno que llega
+  justo mientras se abre no se marca como visto sin haberse visto). Nunca
+  va para atrás ni más allá de ahora. **Ojo**: el sitio manda esa fecha
+  **tal cual la devolvió la lista** (`ultimoMostrado()` en
+  `utils/avisos.ts`), sin pasarla por `Date`: la base guarda microsegundos
+  y `Date` los corta a milésimas; con la fecha recortada, el último me
+  gusta quedaba después de "visto hasta" y **seguía como nuevo para
+  siempre** (se detectó al armar las pruebas; el banco de PGlite no lo
+  mostraba porque PGlite redondea `now()` a milésimas — hay una prueba que
+  fuerza microsegundos a propósito).
+- Mientras el panel está abierto, lo que era nuevo **sigue resaltado**
+  aunque ya se haya marcado (se congela lo que se mostró al abrir); el
+  número rojo, en cambio, se borra al toque.
+- Durante un **"Ver como"** de HQ Metales, abrir la campanita **no** marca
+  nada: mirar no le borra los avisos a la persona.
+- Sin Realtime, igual que "Mensajes": se pide al entrar y cada 60 segundos
+  (`useAvisosMeGusta.ts`).
+- Si la base no tiene todavía las funciones (o falla la primera carga), la
+  campanita **no aparece**, en vez de mostrar algo roto. Por eso el orden
+  para publicar es: primero correr `supabase/avisos-me-gusta.sql` (el
+  control del final tiene que dar 4 veces "bien"), después subir el sitio.
+
+**No confundir** con el botón "🔔 Activar avisos" de la sección de arriba
+(notificaciones del navegador): al 29/12/2026 ese botón ya no está en el
+encabezado (`requestNotificationsPermission` no se usa en ningún
+componente); la campanita es otra cosa y no pide ningún permiso.
+
 ## Publicaciones guardadas/favoritas
 
 Botón 🔖 en cada card de "Buscar en la comunidad" (al lado del corazón de
