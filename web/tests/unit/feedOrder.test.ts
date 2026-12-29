@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esReciente, hashDeterministico, ordenarFeed, scorePonderado } from "../../src/utils/feedOrder";
+import { esReciente, hashDeterministico, ordenarFeed, ordenarFeedEstable, scorePonderado } from "../../src/utils/feedOrder";
 
 describe("esReciente", () => {
   const ahora = new Date("2026-07-22T12:00:00Z");
@@ -94,5 +94,71 @@ describe("ordenarFeed", () => {
     const resultado = ordenarFeed(items, ahora);
     expect(resultado).toHaveLength(3);
     expect(new Set(resultado.map((i) => i.id))).toEqual(new Set(["a", "b", "c"]));
+  });
+});
+
+describe("ordenarFeedEstable", () => {
+  const ahora = new Date("2026-07-22T12:00:00Z");
+  // 40 publicaciones viejas (van al sorteo ponderado), con me gusta variados.
+  const items = Array.from({ length: 40 }, (_, i) => ({
+    id: `pub-${i}`,
+    created_at: "2026-07-01T00:00:00Z",
+    likes_count: i % 5,
+  }));
+  const ids = (lista: { id: string }[]) => lista.map((i) => i.id);
+
+  it("sin foto ordena igual que ordenarFeed", () => {
+    const { lista } = ordenarFeedEstable(items, null, ahora);
+    expect(ids(lista)).toEqual(ids(ordenarFeed(items, ahora)));
+  });
+
+  it("dar o sacar me gusta no mueve ninguna publicación (29/12/2026: la tocada saltaba de lugar)", () => {
+    const { lista, foto } = ordenarFeedEstable(items, null, ahora);
+    const antes = ids(lista);
+    // Con el orden de siempre, sumarle 1 me gusta a alguna la mueve: si esto
+    // no pasara, la prueba no estaría probando nada.
+    const alguienSeMueve = items.some((p) => {
+      const conUnoMas = items.map((x) => (x.id === p.id ? { ...x, likes_count: x.likes_count + 1 } : x));
+      return ids(ordenarFeed(conUnoMas, ahora)).join() !== antes.join();
+    });
+    expect(alguienSeMueve).toBe(true);
+    for (const p of items) {
+      for (const delta of [1, -1, 5]) {
+        const cambiado = items.map((x) =>
+          x.id === p.id ? { ...x, likes_count: Math.max(0, x.likes_count + delta) } : x
+        );
+        const despues = ordenarFeedEstable(cambiado, foto, ahora);
+        expect(ids(despues.lista)).toEqual(antes);
+        // Muestra los datos nuevos (el número de me gusta), en el mismo lugar.
+        expect(despues.lista.find((x) => x.id === p.id)?.likes_count).toBe(Math.max(0, p.likes_count + delta));
+      }
+    }
+  });
+
+  it("no cambia el orden aunque pase la medianoche (cambio de sorteo) mientras se mira la lista", () => {
+    const { lista, foto } = ordenarFeedEstable(items, null, ahora);
+    const otroDia = new Date("2026-07-23T12:00:00Z");
+    expect(ids(ordenarFeed(items, otroDia))).not.toEqual(ids(lista));
+    expect(ids(ordenarFeedEstable(items, foto, otroDia).lista)).toEqual(ids(lista));
+  });
+
+  it("una publicación nueva entra arriba y las demás no cambian de orden entre sí", () => {
+    const { lista, foto } = ordenarFeedEstable(items, null, ahora);
+    const nueva = { id: "nueva", created_at: "2026-07-22T11:30:00Z", likes_count: 0 };
+    const conNueva = ordenarFeedEstable([...items, nueva], foto, ahora).lista;
+    expect(conNueva[0].id).toBe("nueva");
+    expect(ids(conNueva.slice(1))).toEqual(ids(lista));
+  });
+
+  it("si se borra una, las demás quedan en el mismo orden", () => {
+    const { lista, foto } = ordenarFeedEstable(items, null, ahora);
+    const sinUna = items.filter((x) => x.id !== lista[3].id);
+    expect(ids(ordenarFeedEstable(sinUna, foto, ahora).lista)).toEqual(ids(lista).filter((id) => id !== lista[3].id));
+  });
+
+  it("no pierde ni duplica publicaciones", () => {
+    const { lista } = ordenarFeedEstable(items, null, ahora);
+    expect(lista).toHaveLength(items.length);
+    expect(new Set(ids(lista))).toEqual(new Set(ids(items)));
   });
 });

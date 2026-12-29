@@ -69,3 +69,44 @@ export function ordenarFeed<T extends PublicacionOrdenable>(items: T[], ahora: D
 
   return [...recientes, ...resto];
 }
+
+/**
+ * Lo que se "congela" la primera vez que se ordena la lista en pantalla: el
+ * momento (día del sorteo y corte de 24 h) y los me gusta de cada
+ * publicación en ese momento.
+ */
+export interface FotoOrdenFeed {
+  ahora: Date;
+  likes: ReadonlyMap<string, number>;
+}
+
+/**
+ * Igual que ordenarFeed, pero sin mover nada mientras la persona está
+ * mirando la lista: usa los me gusta y el momento de la primera vez
+ * (`foto`), no los de ahora. Así, dar o sacar un me gusta no cambia el lugar
+ * de ninguna publicación (antes la tocada saltaba de lugar en el momento y
+ * parecía que desaparecía — 29/12/2026). Una publicación nueva entra en su
+ * lugar con los me gusta que trae; las que ya estaban no cambian de orden
+ * entre sí. Con `foto` en null ordena como ordenarFeed y arma la foto.
+ */
+export function ordenarFeedEstable<T extends PublicacionOrdenable>(
+  items: T[],
+  foto: FotoOrdenFeed | null,
+  ahora: Date = new Date()
+): { lista: T[]; foto: FotoOrdenFeed } {
+  const momento = foto?.ahora ?? ahora;
+  const likes = new Map(foto?.likes ?? []);
+  for (const item of items) {
+    if (!likes.has(item.id)) likes.set(item.id, Number(item.likes_count) || 0);
+  }
+  const conLikesCongelados = items.map((item) => ({
+    id: item.id,
+    created_at: item.created_at,
+    likes_count: likes.get(item.id) ?? 0,
+    item,
+  }));
+  return {
+    lista: ordenarFeed(conLikesCongelados, momento).map((x) => x.item),
+    foto: { ahora: momento, likes },
+  };
+}

@@ -607,6 +607,17 @@ arriba de todo — y que el "me gusta" (♥) sí cuente para destacarse.
 - Fórmula (ver `src/utils/feedOrder.ts`): `score = azarDelDía(id) × (1 +
   likes × 0.15)`. Un valor de peso más alto haría que los likes pesen más
   fuerte; 0.15 fue elegido para que influya sin volverse un ranking rígido.
+- **Mientras la persona está mirando la lista, el orden no se mueve**
+  (29/12/2026): se calcula una vez al entrar a "Buscar" y queda fijo hasta
+  que sale de la página. Dar o sacar un me gusta cambia el número del
+  corazón, pero no el lugar de la publicación. Antes se recalculaba en el
+  momento: la publicación tocada saltaba de lugar (al dar me gusta subía,
+  al sacarlo bajaba y podía quedar fuera de lo cargado) y parecía que
+  desaparecía — lo vio Alan. Tampoco cambia si pasa la medianoche ni si la
+  lista se vuelve a pedir; una publicación nueva entra en su lugar sin
+  mover a las demás entre sí. `ordenarFeedEstable()` en
+  `src/utils/feedOrder.ts`; prueba de navegador en
+  `e2e/megusta-no-mueve.spec.ts`.
 
 **"Buscar en la comunidad" no muestra las publicaciones propias** (pedido
 explícito del dueño) — cada persona ve las suyas desde "Mis publicaciones",

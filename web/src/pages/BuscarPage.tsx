@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
@@ -11,7 +11,7 @@ import { useGuardados } from "../hooks/useGuardados";
 import { useVisitante } from "../context/VisitanteContext";
 import { CATEGORIES } from "../constants/categories";
 import { matchesFilters } from "../utils/search";
-import { ordenarFeed } from "../utils/feedOrder";
+import { ordenarFeedEstable, type FotoOrdenFeed } from "../utils/feedOrder";
 import { PublicacionCard } from "../components/comunidad/PublicacionCard";
 import { ConversationModal } from "../components/mensajes/ConversationModal";
 import { Lightbox } from "../components/publicaciones/Lightbox";
@@ -118,9 +118,17 @@ export function BuscarPage() {
   const { guardadoIds, toggleGuardado } = useGuardados(userId);
 
   // Recientes (últimas 24hs) primero, después orden aleatorio ponderado por
-  // likes — ver reglas.md ("Orden del feed"). Se recalcula solo cuando
-  // cambia la lista de publicaciones, no en cada tecla del buscador.
-  const ordenado = useMemo(() => ordenarFeed(publicaciones), [publicaciones]);
+  // likes — ver reglas.md ("Orden del feed"). Se calcula una vez al entrar y
+  // queda fijo mientras la persona está acá: dar me gusta cambia el número de
+  // la publicación pero no su lugar (antes saltaba de lugar en el momento y
+  // parecía que desaparecía, 29/12/2026). No se recalcula en cada tecla del
+  // buscador.
+  const fotoOrden = useRef<FotoOrdenFeed | null>(null);
+  const ordenado = useMemo(() => {
+    const { lista, foto } = ordenarFeedEstable(publicaciones, fotoOrden.current);
+    fotoOrden.current = foto;
+    return lista;
+  }, [publicaciones]);
 
   // Las publicaciones propias no aparecen en el buscador de la comunidad —
   // ver reglas.md ("Buscar en la comunidad no muestra publicaciones
