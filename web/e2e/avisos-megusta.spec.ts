@@ -37,7 +37,7 @@ interface Renglon {
 function renglonesDePrueba(): Renglon[] {
   return [
     { publicacion_id: "p1", titulo: "anillo de plata con piedra", dia: HOY, cantidad: 2, nuevos: 2, ultimo_at: `${HOY}T18:30:00.123456+00:00` },
-    { publicacion_id: "p2", titulo: "mate de alpaca cincelado", dia: AYER, cantidad: 3, nuevos: 1, ultimo_at: `${AYER}T21:10:00.5+00:00` },
+    { publicacion_id: "p2", titulo: "mate de alpaca cincelado.", dia: AYER, cantidad: 3, nuevos: 1, ultimo_at: `${AYER}T21:10:00.5+00:00` },
     { publicacion_id: "p3", titulo: "aros de cobre martillado", dia: HACE_4, cantidad: 4, nuevos: 0, ultimo_at: `${HACE_4}T14:00:00+00:00` },
   ];
 }

@@ -2,13 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useAvisosMeGusta } from "../../hooks/useAvisosMeGusta";
-import { capitalizarOracion } from "../../utils/format";
 import {
   claveAviso,
   etiquetaDiaAviso,
   hoyArgentina,
   numeroCampana,
   textoAviso,
+  tituloParaAviso,
   totalNuevos,
   ultimoMostrado,
   type AvisoMeGusta,
@@ -125,7 +125,7 @@ export function AvisosCampana() {
                     </span>
                     <span className="avisos-item-texto">
                       <span className="avisos-item-titulo">
-                        Tu publicación <strong>{capitalizarOracion(a.titulo)}</strong> recibió{" "}
+                        Tu publicación <strong>{tituloParaAviso(a.titulo)}</strong> recibió{" "}
                         {textoAviso(a.cantidad, a.nuevos)}
                       </span>
                       <span className="avisos-item-dia">{etiquetaDiaAviso(a.dia, hoy)}</span>

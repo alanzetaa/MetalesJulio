@@ -71,7 +71,7 @@ describe("Campanita de avisos de me gusta", () => {
     errorAlListar = false;
     renglones = [
       { publicacion_id: "p1", titulo: "anillo de plata", dia: HOY, cantidad: 2, nuevos: 2, ultimo_at: `${HOY}T18:30:00.123456+00:00` },
-      { publicacion_id: "p2", titulo: "mate de alpaca", dia: AYER, cantidad: 3, nuevos: 1, ultimo_at: `${AYER}T12:00:00.5+00:00` },
+      { publicacion_id: "p2", titulo: "mate de alpaca.", dia: AYER, cantidad: 3, nuevos: 1, ultimo_at: `${AYER}T12:00:00.5+00:00` },
       { publicacion_id: "p1", titulo: "anillo de plata", dia: HACE_5, cantidad: 4, nuevos: 0, ultimo_at: `${HACE_5}T09:00:00+00:00` },
     ];
   });

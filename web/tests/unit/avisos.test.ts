@@ -5,6 +5,7 @@ import {
   hoyArgentina,
   numeroCampana,
   textoAviso,
+  tituloParaAviso,
   totalNuevos,
   ultimoMostrado,
   type AvisoMeGusta,
@@ -92,6 +93,26 @@ describe("ultimoMostrado", () => {
   });
   it("lista vacía: nada que marcar", () => {
     expect(ultimoMostrado([])).toBeNull();
+  });
+});
+
+describe("tituloParaAviso", () => {
+  it("saca el punto final (se leía 'de rata. recibió') y pone la primera en mayúscula", () => {
+    expect(tituloParaAviso("bombilla de alpaca con calado de rata.")).toBe("Bombilla de alpaca con calado de rata");
+    expect(tituloParaAviso("Dije de rata con piedra. ")).toBe("Dije de rata con piedra");
+    expect(tituloParaAviso("Anillos en cobre...")).toBe("Anillos en cobre");
+    expect(tituloParaAviso("Aros de cobre;")).toBe("Aros de cobre");
+    expect(tituloParaAviso("Mate imperial:")).toBe("Mate imperial");
+    expect(tituloParaAviso("Pulsera trenzada…")).toBe("Pulsera trenzada");
+  });
+  it("deja los puntos de adentro y los signos ! y ?", () => {
+    expect(tituloParaAviso("Anillo 925. Hecho a mano")).toBe("Anillo 925. Hecho a mano");
+    expect(tituloParaAviso("¡Oferta de mates!")).toBe("¡Oferta de mates!");
+    expect(tituloParaAviso("¿Alguien hace bombillas?")).toBe("¿Alguien hace bombillas?");
+  });
+  it("sin título no se rompe", () => {
+    expect(tituloParaAviso(null)).toBe("");
+    expect(tituloParaAviso("...")).toBe("");
   });
 });
 

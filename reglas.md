@@ -1182,6 +1182,11 @@ visitantes no la ven):
   - "Tu publicación **Anillo de plata** recibió 2 me gusta nuevos" (todos
     nuevos), "… recibió 3 me gusta, 1 nuevo" (algunos ya vistos) o "…
     recibió 4 me gusta" (ninguno nuevo); debajo, "hoy", "ayer" o "26/12".
+  - El título va **sin el punto final** (ni coma, punto y coma, dos puntos
+    o "…"), solo dentro de la campanita: con títulos como "Bombilla de
+    alpaca con calado de rata." la frase quedaba "…de rata. recibió 1 me
+    gusta" (se vio con datos reales el 29/12; Alan aprobó sacarlo). "!" y
+    "?" quedan. `tituloParaAviso()` en `utils/avisos.ts`.
   - Los nuevos van resaltados en crema con una raya dorada a la izquierda.
   - Tocar un renglón (o "Ver mis publicaciones", al pie) lleva a "Mis
     publicaciones".

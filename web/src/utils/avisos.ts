@@ -3,6 +3,7 @@
  * (campanita)" y supabase/avisos-me-gusta.sql). Solo cantidades: la base
  * nunca dice quién dio cada me gusta.
  */
+import { capitalizarOracion } from "./format";
 
 /** Un renglón de la campanita: los me gusta de UNA publicación en UN día. */
 export interface AvisoMeGusta {
@@ -43,6 +44,17 @@ export function textoAviso(cantidad: number, nuevos: number): string {
   const nuevoPalabra = nuevos === 1 ? "nuevo" : "nuevos";
   if (nuevos >= cantidad) return `${cantidad} me gusta ${nuevoPalabra}`;
   return `${cantidad} me gusta, ${nuevos} ${nuevoPalabra}`;
+}
+
+/**
+ * El título como va adentro de la frase de la campanita: primera letra en
+ * mayúscula y sin el punto final (ni coma, punto y coma o dos puntos), porque
+ * "…calado de rata. recibió 1 me gusta" se leía cortado. "!" y "?" quedan:
+ * son parte de lo que la persona quiso decir. Solo para la campanita; en el
+ * resto del sitio el título se ve tal cual lo escribió.
+ */
+export function tituloParaAviso(titulo: string | null | undefined): string {
+  return capitalizarOracion(String(titulo ?? "").replace(/[\s.,;:…]+$/u, ""));
 }
 
 /** Cuántos me gusta nuevos hay en total (el número rojo de la campanita). */
