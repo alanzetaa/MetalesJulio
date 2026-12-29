@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminConsultaRow, AdminMensajeRow, ConsultaAdminRow } from "../../src/lib/database.types";
 import {
   ETIQUETA_CONSULTA,
+  ETIQUETA_RESPUESTA,
   MAX_FOTOS_CONSULTA,
   NOMBRE_ADMINISTRADOR,
   consultasComoFilas,
@@ -110,6 +111,8 @@ describe("consultasComoFilas (la tabla de HQ)", () => {
     expect(f.remitente_nombre).toBe(NOMBRE_ADMINISTRADOR);
     expect(f.destinatario_nombre).toBe("pepito");
     expect(f.consulta?.deAdmin).toBe(true);
+    expect(f.publicacion_titulo).toBe(ETIQUETA_RESPUESTA);
+    expect(ETIQUETA_RESPUESTA).toBe("Respuesta del administrador");
   });
 
   it("sin perfil (se lo borraron), el nombre queda vacío y no se rompe", () => {

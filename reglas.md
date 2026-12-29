@@ -516,7 +516,7 @@ solo súper admins, con 7 / 30 / 90 días; la función no acepta más de 90):
   perfil, cuentas nuevas en el período.
 - Actividad: publicaciones activas (ofrecen / buscan), nuevas, mensajes,
   conversaciones, me gusta, rubros y provincias.
-- Mails: estado de la invitación a clientes (mandándose o frenada, con el
+- Mails: estado de la invitación a clientes (mandándose o en pausa, con el
   motivo), enviadas, cuántos se sumaron después, bajas y rebotes; y el
   recordatorio de perfil (cuántos lo recibieron y cuántos completaron).
 
@@ -541,8 +541,17 @@ vive en su propia sección del menú, "Estadísticas":
   miembro, cuentas nuevas, cuentas sin perfil, ofrecen / buscan, me gusta,
   rubros, provincias y los mails. **Ningún número se repite** entre las dos
   partes.
-- Si la invitación por mail está **frenada**, el aviso rojo va arriba de
-  todo, a la vista; si está andando, su estado queda en el detalle.
+- Si el freno apagó la invitación por mail, el aviso va arriba de todo, a la
+  vista; si está andando, su estado queda en el detalle. El aviso dice **"en
+  pausa"** (no "frenada") y va en **dorado, no en rojo** (28/12, Alan: "¿está
+  bien que diga frenada? eso puede hacer que Bruno piense que algo está
+  mal"): es una protección que funcionó, no una falla del sitio. Explica el
+  motivo en simple ("si vuelven muchos mails porque la casilla ya no existe,
+  se pausa sola para que los mails de la comunidad no caigan en spam") y
+  cierra con "El sitio funciona normal." No se esconde: ya pasó que estuvo
+  frenada 11 días sin que nadie se enterara.
+- Los números con palabra van en singular cuando son 1 ("1 visita", "1
+  página vista", "1 rebote", "Este día se llegó al tope"), con `cuantos()`.
 - **Un solo gráfico** (visitantes por día). Se sacaron "Cuentas nuevas por
   día" y "Mensajes por día"; la base sigue mandando esos datos por día, solo
   no se muestran.
@@ -1293,11 +1302,11 @@ reducido, que se responda desde la tabla de mensajes (la respuesta también
 puede llevar fotos) y que avise por mail a los súper admins, igual que una
 denuncia.
 
-- **Dónde está**: un renglón fijo arriba de todo en "Mensajes" (fuera de los
-  filtros de la lista). Antes del primer mensaje dice "Contactá a un
-  administrador"; después, "Administrador" con el último mensaje ("Vos: …"
-  si lo escribió la persona), la fecha y el globito rojo de respuestas sin
-  leer. Abre la ventana de la charla (`ConsultaAdminModal`).
+- **Dónde está**: un botón chico "Contactá a un administrador" arriba a la
+  derecha de "Mensajes", aparte de la lista de conversaciones (pedido de
+  Alan, 28/12/2026; antes era un renglón fijo arriba de la lista). Lleva el
+  globito rojo con las respuestas de HQ sin leer. Abre la ventana de la
+  charla (`ConsultaAdminModal`).
 - **Solo miembros con perfil**: sin perfil completo, la ventana dice
   "primero completá tu perfil". La base también lo exige
   (`insert_consulta_propia`: perfil propio y no suspendido). **No** pide los
@@ -1365,7 +1374,7 @@ denuncia.
   charla quedan leídas (la persona solo puede tocar `leido_at` de las
   respuestas de HQ, nada más).
 - **Si el sitio sale antes que el SQL** (los minutos entre publicar y correr
-  `contacto-administrador.sql`): el renglón se ve, pero mandar da error, y
+  `contacto-administrador.sql`): el botón se ve, pero mandar da error, y
   HQ no ve consultas. Nada más se rompe.
 
 Archivos: `supabase/contacto-administrador.sql` (la migración; el mismo SQL

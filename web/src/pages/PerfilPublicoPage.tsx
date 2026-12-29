@@ -24,8 +24,16 @@ export function PerfilPublicoPage() {
   // (Instagram, WhatsApp), no hay a dónde volver dentro del sitio y va a la
   // lista de trabajos. El visitante no tiene el menú de los miembros, así que
   // sin esto solo le quedaba la flecha del navegador.
+  // "Hay una página del sitio antes" se lee del número de paso que React
+  // Router guarda en el historial (idx): un redirect con replace (por ejemplo
+  // al volver del ingreso con Google) deja idx en 0 aunque cambie la clave,
+  // y con navigate(-1) la persona se iría del sitio (y perdería la sesión,
+  // que no persiste). location.key queda solo para las pruebas, que usan
+  // MemoryRouter y no escriben en el historial del navegador.
   const volver = () => {
-    if (location.key !== "default") navigate(-1);
+    const idx = (window.history.state as { idx?: unknown } | null)?.idx;
+    const hayPaginaAntes = typeof idx === "number" ? idx > 0 : location.key !== "default";
+    if (hayPaginaAntes) navigate(-1);
     else navigate("/buscar");
   };
   const { session } = useAuth();

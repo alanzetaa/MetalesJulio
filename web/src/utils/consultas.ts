@@ -16,6 +16,8 @@ export const MAX_LARGO_CONSULTA = 5000;
 export const NOMBRE_ADMINISTRADOR = "Administrador";
 /** Lo que va en la columna "Publicación" de la tabla de HQ. */
 export const ETIQUETA_CONSULTA = "Consulta al administrador";
+/** Lo mismo, en las respuestas de HQ (pedido de Alan, 28/12/2026: que se distingan). */
+export const ETIQUETA_RESPUESTA = "Respuesta del administrador";
 
 export interface ResumenConsulta {
   /** El último mensaje de la charla (null si todavía no escribió nunca). */
@@ -62,7 +64,7 @@ export function consultasComoFilas(consultas: AdminConsultaRow[]): FilaMensajeHQ
       id: c.id,
       created_at: c.created_at,
       publicacion_id: "",
-      publicacion_titulo: ETIQUETA_CONSULTA,
+      publicacion_titulo: c.de_admin ? ETIQUETA_RESPUESTA : ETIQUETA_CONSULTA,
       remitente_id: de.id,
       remitente_nombre: de.nombre,
       remitente_apellido: de.apellido,

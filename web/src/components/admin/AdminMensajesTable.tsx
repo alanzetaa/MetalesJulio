@@ -93,7 +93,9 @@ export function AdminMensajesTable({
                         setConsulta({ usuarioId: m.consulta!.usuarioId, nombre: m.consulta!.deAdmin ? para : de })
                       }
                     >
-                      <span className="admin-badge-consulta">{m.publicacion_titulo}</span>
+                      <span className={"admin-badge-consulta" + (m.consulta.deAdmin ? " admin-badge-respuesta" : "")}>
+                        {m.publicacion_titulo}
+                      </span>
                       {sinResponder.get(m.consulta.usuarioId) === m.id && (
                         <span className="admin-badge-sin-responder">Sin responder</span>
                       )}

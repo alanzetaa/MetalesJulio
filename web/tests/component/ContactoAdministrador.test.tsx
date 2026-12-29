@@ -297,6 +297,10 @@ describe("Contactá a un administrador: HQ Metales", () => {
     ]);
     expect(screen.getByText("Administrador → Pepito Pérez")).toBeInTheDocument();
     expect(screen.queryByText("Sin responder")).not.toBeInTheDocument();
+    // La respuesta de HQ tiene su propia etiqueta, en otro color.
+    const respuesta = screen.getByText("Respuesta del administrador");
+    expect(respuesta).toHaveClass("admin-badge-respuesta");
+    expect(screen.getByText("Consulta al administrador")).not.toHaveClass("admin-badge-respuesta");
   });
 
   it("se contesta desde la tabla, con foto, a la carpeta de esa persona", async () => {

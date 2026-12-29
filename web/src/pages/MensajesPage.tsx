@@ -10,7 +10,7 @@ import { Modal } from "../components/ui/Modal";
 import type { ConversationTarget } from "../hooks/useConversationThread";
 import { useConsultaAdmin } from "../hooks/useConsultaAdmin";
 import { ConsultaAdminModal } from "../components/consultas/ConsultaAdminModal";
-import { NOMBRE_ADMINISTRADOR, resumirConsulta } from "../utils/consultas";
+import { resumirConsulta } from "../utils/consultas";
 import logoIcon from "../assets/logo-icon.png";
 
 type FiltroPropiedad = "todos" | "mias" | "otras";
@@ -52,43 +52,29 @@ export function MensajesPage() {
   return (
     <div className="app-content-inner">
       <section className="app-section">
+        {/* "Contactá a un administrador" (ver reglas.md): un botón chico arriba a
+            la derecha, aparte de la lista de conversaciones (pedido de Alan,
+            28/12/2026). Abre la charla con el administrador; si HQ respondió y
+            no se leyó, muestra el globito con la cantidad. */}
+        <div className="mensajes-acciones">
+          <button
+            type="button"
+            className="btn btn-outline-dark consulta-admin-btn"
+            onClick={() => setConsultaOpen(true)}
+            aria-label={
+              consulta.noLeidos > 0
+                ? `Contactá a un administrador (${consulta.noLeidos} ${consulta.noLeidos === 1 ? "respuesta sin leer" : "respuestas sin leer"})`
+                : undefined
+            }
+          >
+            <img src={logoIcon} alt="" className="consulta-admin-btn-logo" />
+            Contactá a un administrador
+            {consulta.noLeidos > 0 && <span className="nav-badge">{consulta.noLeidos}</span>}
+          </button>
+        </div>
         <div className="app-section-head">
           <h2>Mensajes</h2>
           <p>Tus conversaciones con otros miembros de la comunidad, agrupadas por publicación.</p>
-        </div>
-        {/* "Contactá a un administrador" (ver reglas.md): siempre arriba de todo,
-            fuera de los filtros. Un solo renglón: antes de escribir invita a
-            hacerlo, y después es la charla con el administrador. */}
-        <div className="conv-list conv-list-admin">
-          <div className={"conv-item conv-item-admin" + (consulta.noLeidos ? " unread" : "")}>
-            <button type="button" className="conv-item-open" onClick={() => setConsultaOpen(true)}>
-              <div className="conv-item-avatar-row">
-                <span className="conv-avatar conv-avatar-admin" aria-hidden="true">
-                  <img src={logoIcon} alt="" />
-                </span>
-                <div className="conv-item-main">
-                  <p className="conv-item-title">
-                    {consulta.ultimo ? NOMBRE_ADMINISTRADOR : "Contactá a un administrador"}
-                  </p>
-                  {consulta.ultimo && (
-                    <p className="conv-item-sub">
-                      {(consulta.ultimo.de_admin ? "" : "Vos: ") + consulta.ultimo.cuerpo}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </button>
-            {consulta.ultimo && (
-              <div className="conv-item-meta">
-                {consulta.noLeidos > 0 && <span className="nav-badge">{consulta.noLeidos}</span>}
-                <span className="conv-item-fecha">
-                  {formatFechaCorta(consulta.ultimo.created_at)}
-                  <br />
-                  {formatHora(consulta.ultimo.created_at)}
-                </span>
-              </div>
-            )}
-          </div>
         </div>
         {conversaciones.length > 0 && (
           <>

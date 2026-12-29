@@ -254,11 +254,13 @@ for (const [ancho, alto, celular] of [
       await ingresar(page, "pepito@ejemplo.test", "Hola, Pepito");
       await irA(page, celular, "Mensajes");
 
-      const fijo = page.locator(".conv-item-admin");
-      await expect(fijo).toContainText("Contactá a un administrador");
+      // Botón chico arriba a la derecha, aparte de la lista de conversaciones.
+      const boton = page.locator(".mensajes-acciones .consulta-admin-btn");
+      await expect(boton).toHaveText("Contactá a un administrador");
+      await expect(page.locator(".conv-list .consulta-admin-btn")).toHaveCount(0);
       await capturar(page, `1-mensajes-${ancho}`);
 
-      await fijo.getByRole("button").first().click();
+      await boton.click();
       const ventana = page.getByRole("dialog");
       await expect(ventana).toContainText("Contanos tu consulta");
       await ventana.locator("#consultaFotos").setInputFiles([
@@ -385,13 +387,13 @@ for (const [ancho, alto, celular] of [
       await ingresar(page, "pepito@ejemplo.test", "Hola, Pepito");
       await irA(page, celular, "Mensajes");
 
-      const fijo = page.locator(".conv-item-admin");
-      await expect(fijo).toContainText("Administrador");
-      await expect(fijo).toContainText("Hola Pepito, probá de nuevo");
+      const fijo = page.locator(".mensajes-acciones .consulta-admin-btn");
+      await expect(fijo).toContainText("Contactá a un administrador");
       await expect(fijo.locator(".nav-badge")).toHaveText("1");
+      await expect(fijo).toHaveAccessibleName("Contactá a un administrador (1 respuesta sin leer)");
       await capturar(page, `8-mensajes-respuesta-sin-leer-${ancho}`);
 
-      await fijo.getByRole("button").first().click();
+      await fijo.click();
       const ventana = page.getByRole("dialog");
       await expect(ventana.locator(".msg-bubble-other")).toContainText("ya lo arreglamos");
       await fotosCargadas(page, 1);

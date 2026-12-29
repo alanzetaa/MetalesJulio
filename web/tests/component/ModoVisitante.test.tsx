@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppShell } from "../../src/components/layout/AppShell";
 import { BuscarPage } from "../../src/pages/BuscarPage";
@@ -474,6 +474,36 @@ describe("Perfil público: 'Volver a los trabajos'", () => {
     await userEvent.click(screen.getByRole("button", { name: "← Volver a los trabajos" }));
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Ana G." })).not.toBeInTheDocument());
     expect(screen.getByRole("link", { name: "Ana G." })).toBeInTheDocument();
+  });
+
+  it("en el navegador de verdad: si se llegó al perfil por un redirect (al volver del ingreso con Google), no se va del sitio", async () => {
+    // Al volver de Google, la portada manda al perfil con "replace": la clave
+    // de la página cambia, pero no hay ninguna página del sitio antes.
+    auth({ session: false });
+    window.history.replaceState(null, "", "/volver-del-ingreso");
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/volver-del-ingreso" element={<Navigate to={`/perfil/${AUTOR}`} replace />} />
+              <Route element={<AppShell />}>
+                <Route path="/buscar" element={<BuscarPage />} />
+                <Route path="/perfil/:userId" element={<PerfilPublicoPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { name: "Ana G." })).toBeInTheDocument();
+    const atras = vi.spyOn(window.history, "go");
+    await userEvent.click(screen.getByRole("button", { name: "← Volver a los trabajos" }));
+    expect(await screen.findByText("Anillo de plata cincelado")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/buscar");
+    expect(atras).not.toHaveBeenCalled();
+    atras.mockRestore();
   });
 
   it("un miembro también lo ve", async () => {

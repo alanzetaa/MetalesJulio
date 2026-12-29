@@ -689,10 +689,20 @@ header{
 /* "Contactá a un administrador" (ver reglas.md): el renglón fijo de Mensajes,
    la charla con fotos y la caja para escribir (la misma para la persona y
    para HQ Metales). */
-.conv-list-admin{margin-bottom:18px;}
-.conv-item-admin{border-color:rgba(179,152,106,.55);background:linear-gradient(180deg,#fff,#fbf8f2);}
+/* Logo del administrador en la ventana de la charla (ConsultaAdminModal). */
 .conv-avatar-admin{background:var(--color-primary);padding:8px;}
 .conv-avatar-admin img{width:100%;height:100%;object-fit:contain;display:block;}
+/* "Contactá a un administrador": botón chico arriba a la derecha de Mensajes,
+   aparte de la lista de conversaciones. */
+.mensajes-acciones{display:flex;justify-content:flex-end;margin:0 0 12px;}
+.consulta-admin-btn{
+  font-size:11.5px;padding:7px 14px 7px 7px;gap:8px;
+  border-color:rgba(179,152,106,.7);background:linear-gradient(180deg,#fff,#fbf8f2);
+}
+.consulta-admin-btn-logo{
+  width:24px;height:24px;border-radius:50%;background:var(--color-primary);
+  padding:4px;object-fit:contain;display:block;flex-shrink:0;
+}
 .consulta-titulo{display:flex;align-items:center;gap:12px;}
 .consulta-subtitulo{display:block;margin:2px 0 0;font-weight:400;font-size:12.5px;}
 .msg-bubble-autor{display:block;font-size:11px;opacity:.75;margin-bottom:2px;}
@@ -723,6 +733,8 @@ header{
   display:flex;align-items:center;justify-content:center;
 }
 .admin-badge-consulta{background:#e0eef7;color:#0e4a6e;padding:3px 8px;border-radius:40px;font-size:10px;font-weight:700;white-space:nowrap;}
+/* Respuesta de HQ en la charla con el administrador: dorado, el color de HQ. */
+.admin-badge-consulta.admin-badge-respuesta{background:#fdf1d2;color:#7a5500;}
 .admin-badge-sin-responder{background:#fdecea;color:#b42318;padding:3px 8px;border-radius:40px;font-size:10px;font-weight:700;white-space:nowrap;}
 /* La columna "Publicación" es angosta: en una consulta, las dos etiquetas
    van una debajo de la otra en vez de cortarse ("Sin responder" quedaba
@@ -950,6 +962,9 @@ header{
 .est-estado{font-size:14px;margin:0 0 12px;padding:10px 14px;border-radius:var(--radius);background:var(--color-bg-soft);}
 .est-estado.is-ok strong{color:#166534;}
 .est-estado.is-frenado strong{color:#b91c1c;}
+.est-estado.is-pausa{background:#fdf6e6;border-left:3px solid var(--color-accent);}
+.est-estado.is-pausa strong{color:var(--color-accent-text);}
+.est-estado-explica{display:block;margin-top:4px;font-size:13px;color:var(--color-muted);}
 .est-como{margin-top:28px;font-size:13.5px;color:var(--color-muted);}
 .est-como summary{cursor:pointer;font-weight:700;color:var(--color-text);}
 .est-como ul{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;}

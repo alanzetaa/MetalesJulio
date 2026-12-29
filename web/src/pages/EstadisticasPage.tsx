@@ -39,6 +39,11 @@ function diaYHora(iso: string | null): { dia: string; hora: string } | null {
   return { dia: `${parte("day")}/${parte("month")}`, hora: `${parte("hour")}:${parte("minute")}` };
 }
 
+/** "1 visita" / "3 visitas": el número con la palabra en singular o plural. */
+function cuantos(n: number, singular: string, plural: string): string {
+  return `${formatoNumero(n)} ${n === 1 ? singular : plural}`;
+}
+
 /** "25/12, 17:00" (ver diaYHora). */
 function fechaHora(iso: string | null): string {
   const f = diaYHora(iso);
@@ -140,14 +145,14 @@ function Contenido({ e }: { e: Estadisticas }) {
       <h3 className="est-h3">Visitas</h3>
       <Recuadros
         recuadros={[
-          { valor: formatoNumero(v.hoy.personas), etiqueta: "Visitantes hoy", nota: `${formatoNumero(v.hoy.vistas)} páginas vistas` },
+          { valor: formatoNumero(v.hoy.personas), etiqueta: "Visitantes hoy", nota: cuantos(v.hoy.vistas, "página vista", "páginas vistas") },
           { valor: formatoNumero(v.personas), etiqueta: "Visitantes en el período", nota: periodo },
           {
             valor: formatoNumero(v.conSesion),
             etiqueta: "Entraron con su cuenta",
             nota: `${porcentaje(v.conSesion, v.personas)} de los visitantes`,
           },
-          { valor: formatoNumero(v.vistas), etiqueta: "Páginas vistas", nota: `${formatoNumero(v.sesiones)} visitas` },
+          { valor: formatoNumero(v.vistas), etiqueta: "Páginas vistas", nota: cuantos(v.sesiones, "visita", "visitas") },
         ]}
       />
       <p className="est-nota est-nota-seccion">
@@ -155,7 +160,8 @@ function Contenido({ e }: { e: Estadisticas }) {
       </p>
       {v.diasTope.length > 0 && (
         <p className="est-estado is-frenado" role="note">
-          Estos días se llegó al tope de {formatoNumero(v.topeDiario)} registros y no se contó todo:{" "}
+          {v.diasTope.length === 1 ? "Este día" : "Estos días"} se llegó al tope de {formatoNumero(v.topeDiario)} registros
+          y no se contó todo:{" "}
           <strong>{v.diasTope.map(etiquetaDia).join(", ")}</strong>.
         </p>
       )}
@@ -167,7 +173,7 @@ function Contenido({ e }: { e: Estadisticas }) {
         puntos={v.serie.map((d) => ({
           dia: d.dia,
           valor: d.personas,
-          detalle: [`${formatoNumero(d.conSesion)} con su cuenta`, `${formatoNumero(d.vistas)} páginas vistas`],
+          detalle: [`${formatoNumero(d.conSesion)} con su cuenta`, cuantos(d.vistas, "página vista", "páginas vistas")],
         }))}
       />
       <GrupoDeRecuadros
@@ -241,7 +247,7 @@ function Contenido({ e }: { e: Estadisticas }) {
             {
               valor: formatoNumero(reg.cuentasPeriodo),
               etiqueta: "Cuentas nuevas en el período",
-              nota: `${formatoNumero(reg.perfilesPeriodo)} completaron el perfil`,
+              nota: cuantos(reg.perfilesPeriodo, "completó el perfil", "completaron el perfil"),
             },
             { valor: formatoNumero(reg.aMedias), etiqueta: "Cuentas sin perfil", nota: "se registraron y no lo completaron" },
             { valor: formatoNumero(com.ofrezco), etiqueta: "Publicaciones que ofrecen", nota: "activas hoy" },
@@ -285,7 +291,7 @@ function Contenido({ e }: { e: Estadisticas }) {
                 {
                   valor: formatoNumero(inv.bajas),
                   etiqueta: "Pidieron la baja",
-                  nota: `${formatoNumero(inv.rebotes)} rebotes · ${formatoNumero(inv.quejas)} quejas`,
+                  nota: `${cuantos(inv.rebotes, "rebote", "rebotes")} · ${cuantos(inv.quejas, "queja", "quejas")}`,
                 },
               ]}
             />
@@ -298,7 +304,7 @@ function Contenido({ e }: { e: Estadisticas }) {
               {
                 valor: formatoNumero(e.recordatorios.personas),
                 etiqueta: "Recibieron el recordatorio de perfil",
-                nota: `${formatoNumero(e.recordatorios.enviados)} mails en total`,
+                nota: `${cuantos(e.recordatorios.enviados, "mail", "mails")} en total`,
               },
               {
                 valor: formatoNumero(e.recordatorios.completaron),
@@ -346,16 +352,51 @@ function Contenido({ e }: { e: Estadisticas }) {
   );
 }
 
-/** "Invitación a clientes de la tienda: mandándose / frenada (motivo)". */
+/**
+ * El motivo del freno, en palabras para el cartel. La base guarda
+ * "Rebotó más del 3%: 2 de 50." o "Alguien marcó la invitación como spam."
+ * (supabase/invitacion-clientes.sql); cualquier otro texto se muestra tal cual.
+ */
+function motivoPausa(motivo: string | null): { motivo: string; explica: string } | null {
+  if (!motivo) return null;
+  const rebote = /^Rebotó más del 3%: (\d+) de (\d+)\.?$/.exec(motivo.trim());
+  if (rebote) {
+    return {
+      motivo: `rebotó más del 3% (${rebote[1]} de ${rebote[2]})`,
+      explica:
+        "Es una protección automática: si vuelven muchos mails porque la casilla ya no existe, se pausa sola para que los mails de la comunidad no caigan en spam.",
+    };
+  }
+  const texto = motivo.trim().replace(/\.$/, "");
+  return {
+    motivo: texto.charAt(0).toLowerCase() + texto.slice(1),
+    explica: "Es una protección automática para que los mails de la comunidad no caigan en spam.",
+  };
+}
+
+/**
+ * "Invitación a clientes de la tienda: mandándose" o, si el freno la apagó,
+ * "en pausa" con el motivo explicado en simple (en dorado, no en rojo: es una
+ * protección que funcionó, no una falla del sitio).
+ */
 function EstadoInvitacion({ inv }: { inv: NonNullable<Estadisticas["invitaciones"]> }) {
+  if (inv.activo) {
+    return (
+      <p className="est-estado is-ok">
+        Invitación a clientes de la tienda: <strong>mandándose</strong> (hasta {formatoNumero(inv.topeDiario)} por día)
+      </p>
+    );
+  }
+  const pausa = motivoPausa(inv.frenadoMotivo);
+  const desde = inv.frenadoAt ? fechaHora(inv.frenadoAt) : "";
   return (
-    <p className={"est-estado" + (inv.activo ? " is-ok" : " is-frenado")}>
-      Invitación a clientes de la tienda: <strong>{inv.activo ? "mandándose" : "frenada"}</strong>
-      {inv.activo
-        ? ` (hasta ${formatoNumero(inv.topeDiario)} por día)`
-        : inv.frenadoMotivo
-          ? ` — ${inv.frenadoMotivo}${inv.frenadoAt ? ` (${fechaHora(inv.frenadoAt)})` : ""}`
-          : ""}
+    <p className="est-estado is-pausa" role="note">
+      Invitación a clientes de la tienda: <strong>en pausa</strong>
+      {desde ? ` desde el ${desde}.` : "."}
+      {pausa && ` Motivo: ${pausa.motivo}.`}{" "}
+      <span className="est-estado-explica">
+        {pausa ? `${pausa.explica} ` : ""}El sitio funciona normal.
+      </span>
     </p>
   );
 }

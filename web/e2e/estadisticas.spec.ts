@@ -47,7 +47,7 @@ function serie<T>(dias: number, f: (dia: string, i: number) => T): T[] {
 }
 
 /** Con miles de visitantes por día, así el eje dice "15.000" (más ancho que "40"). */
-function estadisticas(dias: number) {
+function estadisticas(dias: number, invitaciones: unknown = null) {
   const personas = (i: number) => 9000 + Math.round(5800 * Math.abs(Math.sin(i / 4)));
   return {
     generado_at: "2026-12-25T20:00:00Z",
@@ -90,12 +90,12 @@ function estadisticas(dias: number) {
       rubros: [],
       provincias: [],
     },
-    invitaciones: null,
+    invitaciones,
     recordatorios: null,
   };
 }
 
-async function mockear(page: Page) {
+async function mockear(page: Page, invitaciones: unknown = null) {
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   // Primero lo genérico: cualquier cosa no prevista responde vacío.
   await page.route(/\/(rest|auth|storage|functions)\/v1\//, (r) =>
@@ -109,12 +109,12 @@ async function mockear(page: Page) {
   await page.route("**/rest/v1/rpc/es_super_admin", (r) => r.fulfill(json(true)));
   await page.route("**/rest/v1/rpc/admin_estadisticas", (r) => {
     const dias = (JSON.parse(r.request().postData() || "{}") as { p_dias?: number }).p_dias ?? 30;
-    return r.fulfill(json(estadisticas(dias)));
+    return r.fulfill(json(estadisticas(dias, invitaciones)));
   });
 }
 
-async function entrarAEstadisticas(page: Page, celular: boolean) {
-  await mockear(page);
+async function entrarAEstadisticas(page: Page, celular: boolean, invitaciones: unknown = null) {
+  await mockear(page, invitaciones);
   await page.goto("/buscar");
   await page.getByRole("button", { name: "Ingresar" }).first().click();
   await page.getByLabel("Email").fill("admin@ejemplo.test");
@@ -225,4 +225,46 @@ test.describe("HQ Metales > Estadísticas: gráfico por día con el dedo", () =>
     await page.getByRole("heading", { name: "Estadísticas", exact: true }).tap();
     await expect(grafico.locator(".est-tooltip")).toHaveCount(0);
   });
+});
+
+/** La invitación por mail, pausada por el freno de rebotes (como en producción el 15/12). */
+const INVITACION_EN_PAUSA = {
+  activo: false,
+  frenado_motivo: "Rebotó más del 3%: 2 de 50.",
+  frenado_at: "2026-12-15T07:30:00Z",
+  tope_diario: 50,
+  enviadas: 450,
+  enviadas_24h: 0,
+  pendientes: 7700,
+  bajas: 4,
+  rebotes: 2,
+  quejas: 0,
+  se_sumaron: 9,
+};
+
+test.describe("HQ Metales > Estadísticas: invitación en pausa", () => {
+  for (const [ancho, celular] of [
+    [1366, false],
+    [390, true],
+  ] as const) {
+    test(`el cartel dice "en pausa", explica el motivo y entra en la pantalla (${ancho}px)`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: 900 });
+      await entrarAEstadisticas(page, celular, INVITACION_EN_PAUSA);
+      const cerrar = page.getByRole("button", { name: "Cerrar menú" });
+      if (await cerrar.isVisible()) await cerrar.click();
+      const cartel = page.locator(".est-estado.is-pausa");
+      await expect(cartel).toBeVisible();
+      await expect(cartel).toContainText("en pausa desde el 15/12, 04:30. Motivo: rebotó más del 3% (2 de 50).");
+      await expect(cartel).toContainText("El sitio funciona normal.");
+      await expect(page.getByText("frenada")).toHaveCount(0);
+      const medidas = await cartel.evaluate((p) => ({
+        desborda: p.scrollWidth > p.clientWidth + 1,
+        anchoPagina: document.documentElement.scrollWidth,
+      }));
+      expect(medidas.desborda).toBe(false);
+      expect(medidas.anchoPagina).toBeLessThanOrEqual(ancho);
+      const carpeta = process.env.CAPTURAS;
+      if (carpeta) await page.screenshot({ path: `${carpeta}/estadisticas-pausa-${ancho}.png` });
+    });
+  }
 });
