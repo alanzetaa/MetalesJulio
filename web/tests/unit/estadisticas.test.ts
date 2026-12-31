@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  cuantos,
+  desdeOrigen,
+  diaYHoraArgentina,
   ejeDe,
   etiquetaDia,
   nombreOrigen,
   nombrePagina,
   normalizarEstadisticas,
+  normalizarQuienesEntraron,
   porcentaje,
 } from "../../src/utils/estadisticas";
 
@@ -83,7 +87,8 @@ describe("normalizarEstadisticas", () => {
     expect(e.dias).toBe(30);
     expect(e.visitas.personas).toBe(120);
     expect(e.visitas.hoy).toEqual({ personas: 12, conSesion: 3, vistas: 70 });
-    expect(e.visitas.serie[1]).toEqual({ dia: "2026-12-25", personas: 12, conSesion: 3, vistas: 70 });
+    // Esta respuesta es de la función de antes del 31/12: sin "vieron los trabajos" por día.
+    expect(e.visitas.serie[1]).toEqual({ dia: "2026-12-25", personas: 12, conSesion: 3, vieronTrabajos: 0, vistas: 70 });
     expect(e.visitas.origenes).toEqual([
       { clave: "instagram", valor: 80 },
       { clave: "directo", valor: 70 },
@@ -193,5 +198,136 @@ describe("normalizarEstadisticas: tope diario", () => {
     const raro = normalizarEstadisticas({ visitas: { dias_tope: ["2026-12-24", 5, null, "ayer", "2026-12-25T00:00"] } });
     expect(raro.visitas.diasTope).toEqual(["2026-12-24"]);
     expect(normalizarEstadisticas({ visitas: { dias_tope: "2026-12-24" } }).visitas.diasTope).toEqual([]);
+  });
+});
+
+describe("normalizarEstadisticas: vieron los trabajos y se fueron sin mirar (31/12/2026)", () => {
+  it("lee lo nuevo de admin_estadisticas()", () => {
+    const e = normalizarEstadisticas({
+      dias: 1,
+      visitas: {
+        personas: 38,
+        con_sesion: 10,
+        vieron_trabajos: 20,
+        solo_portada: 15,
+        medicion_desde: "2026-12-28",
+        serie: [{ dia: "2026-12-31", personas: 38, con_sesion: 10, vieron_trabajos: 20, vistas: 137 }],
+        origenes_personas: [
+          { origen: "instagram", personas: 25 },
+          { origen: "desconocido", personas: 1 },
+        ],
+      },
+    });
+    expect(e.visitas.vieronTrabajos).toBe(20);
+    expect(e.visitas.soloPortada).toBe(15);
+    expect(e.visitas.conDesglose).toBe(true);
+    expect(e.visitas.medicionDesde).toBe("2026-12-28");
+    expect(e.visitas.serie[0].vieronTrabajos).toBe(20);
+    expect(e.visitas.origenesPersonas).toEqual([
+      { clave: "instagram", valor: 25 },
+      { clave: "desconocido", valor: 1 },
+    ]);
+  });
+
+  it("con la función de antes (sin lo nuevo) no se rompe y avisa que falta el desglose", () => {
+    const e = normalizarEstadisticas({ visitas: { personas: 4, con_sesion: 1, serie: [{ dia: "2026-12-31", personas: 4 }] } });
+    expect(e.visitas.conDesglose).toBe(false);
+    expect([e.visitas.vieronTrabajos, e.visitas.soloPortada, e.visitas.serie[0].vieronTrabajos]).toEqual([0, 0, 0]);
+    expect(e.visitas.medicionDesde).toBeNull();
+    expect(e.visitas.origenesPersonas).toEqual([]);
+    // Un vieron_trabajos en 0 sigue siendo la función nueva.
+    expect(normalizarEstadisticas({ visitas: { vieron_trabajos: 0 } }).visitas.conDesglose).toBe(true);
+    expect(normalizarEstadisticas({ visitas: { medicion_desde: "ayer" } }).visitas.medicionDesde).toBeNull();
+  });
+});
+
+describe("normalizarQuienesEntraron (admin_visitantes)", () => {
+  it("pasa la respuesta a la forma de la pantalla", () => {
+    const q = normalizarQuienesEntraron({
+      dias: 1,
+      desde: "2026-12-31",
+      hasta: "2026-12-31",
+      tope: 300,
+      visitantes: {
+        total: 1,
+        filas: [
+          {
+            primera: "2026-12-31T13:32:00+00:00",
+            ultima: "2026-12-31T13:40:00+00:00",
+            veces: 1,
+            paginas: 5,
+            perfiles: 2,
+            vio_trabajos: true,
+            solo_portada: false,
+            con_cuenta: false,
+            cuenta_nueva: false,
+            intento: true,
+            abrio_registro: false,
+            dispositivo: "celular",
+            origen: "instagram",
+          },
+        ],
+      },
+      miembros: { total: 1, filas: [{ id: "m1", nombre: "ana", apellido: "gómez", ultima_actividad: "2026-12-31T14:00:00+00:00" }] },
+    });
+    expect(q.tope).toBe(300);
+    expect(q.visitantes.filas[0]).toEqual({
+      primera: "2026-12-31T13:32:00+00:00",
+      ultima: "2026-12-31T13:40:00+00:00",
+      veces: 1,
+      paginas: 5,
+      perfiles: 2,
+      vioTrabajos: true,
+      soloPortada: false,
+      conCuenta: false,
+      cuentaNueva: false,
+      intento: true,
+      abrioRegistro: false,
+      dispositivo: "celular",
+      origen: "instagram",
+    });
+    expect(q.miembros.filas).toEqual([{ id: "m1", nombre: "ana", apellido: "gómez", ultimaActividad: "2026-12-31T14:00:00+00:00" }]);
+  });
+
+  it("nunca se rompe: vacío, raro o con filas sin fecha", () => {
+    for (const raro of [null, undefined, "x", 5, [], {}]) {
+      const q = normalizarQuienesEntraron(raro);
+      expect(q.visitantes).toEqual({ total: 0, filas: [] });
+      expect(q.miembros).toEqual({ total: 0, filas: [] });
+    }
+    const q = normalizarQuienesEntraron({
+      visitantes: { total: "3", filas: [{ primera: null }, { primera: "2026-12-31T10:00:00Z", vio_trabajos: "si" }, 7] },
+      miembros: { filas: [{ id: "m1" }, { ultima_actividad: "2026-12-31T10:00:00Z" }] },
+    });
+    expect(q.visitantes.total).toBe(3);
+    expect(q.visitantes.filas).toHaveLength(1);
+    // Solo un true de verdad cuenta como true.
+    expect(q.visitantes.filas[0].vioTrabajos).toBe(false);
+    expect(q.visitantes.filas[0].ultima).toBe("2026-12-31T10:00:00Z");
+    expect(q.miembros.filas).toEqual([]);
+  });
+});
+
+describe("ayudas de la lista de quiénes entraron", () => {
+  it("desdeOrigen lo dice en un renglón", () => {
+    expect(desdeOrigen("instagram")).toBe("desde Instagram");
+    expect(desdeOrigen("mail")).toBe("desde un mail");
+    expect(desdeOrigen("directo")).toBe("directo o sin dato");
+    expect(desdeOrigen("otro")).toBe("desde otro sitio");
+    expect(desdeOrigen(null)).toBeNull();
+  });
+
+  it("diaYHoraArgentina: día y hora en la Argentina, 24 h, también pasada la medianoche", () => {
+    expect(diaYHoraArgentina("2026-12-31T13:32:00Z")).toEqual({ dia: "2026-12-31", hora: "10:32" });
+    // 02:30 UTC del 1/1 todavía es 31/12 a las 23:30 en la Argentina.
+    expect(diaYHoraArgentina("2027-01-01T02:30:00Z")).toEqual({ dia: "2026-12-31", hora: "23:30" });
+    expect(diaYHoraArgentina("2027-01-01T03:00:00Z")).toEqual({ dia: "2027-01-01", hora: "00:00" });
+    expect(diaYHoraArgentina("cualquier cosa")).toBeNull();
+    expect(diaYHoraArgentina(null)).toBeNull();
+  });
+
+  it("cuantos usa singular con 1", () => {
+    expect(cuantos(1, "página", "páginas")).toBe("1 página");
+    expect(cuantos(1200, "página", "páginas")).toBe("1.200 páginas");
   });
 });

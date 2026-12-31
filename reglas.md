@@ -501,11 +501,14 @@ Cómo se anota (`web/src/lib/visitas.ts` + `useRegistrarVisitas`):
   base y no se puede inflar.
 
 Qué muestra HQ (`EstadisticasPage`, una sola llamada a `admin_estadisticas()`,
-solo súper admins, con 7 / 30 / 90 días; la función no acepta más de 90):
+solo súper admins, con Hoy / 7 / 30 / 90 días, arranca en Hoy; la función no
+acepta más de 90):
 
-- Visitas: visitantes hoy y en el período, cuántos entraron con su cuenta,
-  páginas vistas, visitantes por día, de dónde llegan, desde qué aparato,
-  páginas más vistas, perfiles más visitados y sitios que mandaron gente.
+- Visitas: cuántos vieron los trabajos, cuántos se fueron sin mirar, cuántos
+  entraron con su cuenta, páginas vistas, visitantes por día (con más de un
+  día), de dónde llegan, desde qué aparato, páginas más vistas, perfiles más
+  visitados y sitios que mandaron gente. Al tocar un recuadro, quiénes
+  entraron (ver "Hoy y quiénes entraron", más abajo).
 - De visitante a miembro: visitantes nuevos → quisieron participar → abrieron
   el registro → crearon su cuenta, y de dónde llegaron los que se sumaron.
   "Nuevo" = su primera visita cae en el período, sin contar a miembros que
@@ -527,8 +530,9 @@ las más importantes"). La página de HQ Metales no se tocó; todo lo nuevo
 vive en su propia sección del menú, "Estadísticas":
 
 - **A la vista, en una sola pantalla** (en la compu entra sin bajar casi
-  nada), solo visitas: los 4 recuadros (hoy, en el período, con su cuenta,
-  páginas vistas), el gráfico de visitantes por día y "De dónde llegan".
+  nada), solo visitas: los 4 recuadros (vieron los trabajos, se fueron sin
+  mirar, con su cuenta, páginas vistas), el gráfico de visitantes por día
+  (solo con más de un día) y "De dónde llegan".
 - **Lo que ya está en HQ Metales no se repite** (28/12, Alan: "¿esto no está
   en HQ?"): se sacaron "Perfiles completos" (= "Miembros totales" de HQ),
   "Mensajes en el período" (HQ tiene "Mensajes totales") y "Publicaciones
@@ -550,7 +554,7 @@ vive en su propia sección del menú, "Estadísticas":
   se pausa sola para que los mails de la comunidad no caigan en spam") y
   cierra con "El sitio funciona normal." No se esconde: ya pasó que estuvo
   frenada 11 días sin que nadie se enterara.
-- Los números con palabra van en singular cuando son 1 ("1 visita", "1
+- Los números con palabra van en singular cuando son 1 ("de 1 que entró", "1
   página vista", "1 rebote", "Este día se llegó al tope"), con `cuantos()`.
 - **Un solo gráfico** (visitantes por día). Se sacaron "Cuentas nuevas por
   día" y "Mensajes por día"; la base sigue mandando esos datos por día, solo
@@ -563,6 +567,79 @@ vive en su propia sección del menú, "Estadísticas":
   nombre y número, sin barras. En el celular todos los recuadros van de a
   dos.
 
+### Hoy y quiénes entraron (31/12/2026)
+
+Pedido de Alan: con "30 días" de entrada, "4 visitantes hoy" al lado de "10
+entraron con su cuenta" (que era del período) no cerraba. Después: "¿podemos
+identificar esos 4 visitantes tocando ese mismo botón? Si no están
+registrados, que diga sin registro" y "hay que diferenciar si entraste a la
+página y la cerraste o si entraste y pusiste ver los trabajos. Esos son los
+verdaderos visitantes". SQL: `supabase/estadisticas-hoy.sql` (la misma
+`admin_estadisticas()` quedó también en `comunidad-abierta.sql` y en el
+esquema completo, para que volver a correr esos archivos no la pise).
+
+- **Períodos**: Hoy (de entrada) · 7 días · 30 días · 90 días. Sin
+  "Últimos": con cuatro botones no entraban en una fila en el celular.
+  **Todos los recuadros siguen el período elegido**: ya no hay un recuadro
+  "hoy" mezclado con números del período. El título dice de qué es: "Visitas
+  de hoy (jue 31/12)" o "Visitas del vie 25/12 al jue 31/12". Con Hoy no hay
+  gráfico por día (sería una sola columna).
+- **Los 4 recuadros**: "Vieron los trabajos" (de N que entraron), "Se fueron
+  sin mirar" (solo vieron la portada), "Con su cuenta" (y cuántos sin
+  registro) y "Páginas vistas". Se sacó "visitas" (sesiones) de los
+  recuadros: confundía con "visitantes".
+- **Definiciones** (en la base, `por_visitante`; las mismas en la lista, así
+  cada lista suma lo mismo que su recuadro):
+  - "Vio los trabajos" = pasó por Buscar o por un perfil público.
+  - "Se fue sin mirar" = no estuvo en ninguna página fuera de la portada.
+  - "Con su cuenta" = inició sesión en el período **o** estuvo en una página
+    que solo se ve con la sesión iniciada (Mensajes, Mi perfil, Favoritos,
+    etc.). Antes contaba solo el inicio de sesión: un miembro que dejó la
+    pestaña abierta desde el día anterior figuraba hoy "sin registro".
+  - Se mira la página de cualquier evento (no solo de las vistas).
+  - Los que no son ni una cosa ni la otra entraron con su cuenta directo a
+    otra sección (por ejemplo, a completar el perfil): si hay, un renglón
+    debajo de los recuadros los cuenta ("Otros N entraron con su cuenta
+    directo a otra sección…"), así los números siempre suman el total.
+- **"De dónde llegan"** ahora cuenta **visitantes** (según de dónde llegaron
+  la primera vez en el período), no visitas: así suma justo el total y no
+  puede decir "Instagram 5" con 4 visitantes. La base sigue mandando también
+  la cuenta por visitas (`origenes`); la pantalla de antes la usaba.
+- **"Las visitas se miden desde el lun 28/12"**: aparece solo si el período
+  arranca antes del primer día con visitas anotadas (`medicion_desde`, lo
+  calcula la base).
+- **Quiénes entraron** (`QuienesEntraron.tsx`, `admin_visitantes()`): los
+  recuadros "Vieron los trabajos", "Se fueron sin mirar" y "Con su cuenta"
+  son botones ("Ver quiénes") que abren la lista ya filtrada por ese
+  recuadro; el mismo recuadro o "Cerrar" la cierran; adentro hay filtros
+  (Todos / Vieron los trabajos / Se fueron sin mirar / Con su cuenta). La
+  lista se pide recién al abrirla.
+  - Un renglón por visitante, **sin nombre**: hora en que entró (con el día
+    si son varios días), "Con su cuenta" / "Cuenta nueva" / "Sin registro",
+    aparato, de dónde llegó, cuántas páginas, y qué hizo (vio los trabajos /
+    solo vio la portada / fue a otra sección, cuántos perfiles miró, si quiso
+    dar me gusta, guardar o escribir, si abrió el registro, si entró más de
+    una vez). La base no devuelve ningún código del visitante ni de la visita.
+  - Se ven de a 50 ("Ver 50 más"); la base manda como mucho los 300 más
+    recientes y avisa el total si hay más.
+  - Aparte, **"Miembros que se conectaron"**, con nombre y la hora de su
+    última conexión (`profiles.ultima_actividad`, el latido de "En línea
+    ahora"; los Términos ya dicen que el equipo ve la última conexión). Sin
+    los súper admins. Puede no coincidir con "Con su cuenta": un miembro con
+    celular y compu son dos navegadores; un miembro sin perfil no tiene
+    última conexión.
+  - **Por qué los visitantes no tienen nombre**: los Términos dicen que el
+    registro de visitas "no guarda tu IP ni tu cuenta", y es así (ver arriba,
+    "Las visitas no se asocian a ninguna cuenta"). **Límite honesto**: con
+    las dos listas en la misma pantalla, un día con pocas visitas alguien de
+    HQ podría adivinar qué renglón "Con su cuenta" es qué miembro cruzando
+    las horas. Los Términos siguen siendo ciertos (no se guarda la cuenta),
+    pero no hay que prometer que es imposible saberlo.
+- **"Ver como" ya no anota la última conexión del miembro**: antes, mientras
+  alguien de HQ miraba la cuenta de un miembro, el latido (`useHeartbeat`)
+  pisaba la última conexión de ese miembro y figuraba conectado. Ver "En
+  línea ahora".
+
 Cómo leer los números (también está en la pantalla):
 
 - "Visitante" = navegador: celular, compu y el navegador de adentro de
@@ -574,8 +651,8 @@ Cómo leer los números (también está en la pantalla):
   admin no debería iniciar sesión en la compu o el celular de otra persona
   (por ejemplo, en el local): ese navegador deja de contar hasta que se
   borren esos datos, a los 120 días.
-- Las visitas se miden desde el día en que se active esto: antes no hay
-  datos.
+- Las visitas se miden desde el día en que se activó esto (28/12/2026):
+  antes no hay datos, y la pantalla lo aclara si el período arranca antes.
 - Con muchísimos datos (el peor caso de arriba: alguien llenando el tope
   durante meses), la vista de 90 días tarda unos 14 segundos medidos en el
   banco de pruebas, y Supabase corta las consultas a los 8: podría no
@@ -1101,6 +1178,16 @@ plataforma en este momento, no solo estadísticas históricas.
   (no existe la fila para actualizar) — no cuenta como "en línea" hasta que
   complete el perfil, mismo criterio que el resto de las estadísticas de
   HQ Metales.
+- **Durante un "Ver como" de HQ no late** (31/12/2026): antes pisaba la
+  última conexión del miembro que se estaba mirando, y figuraba "en línea"
+  y en "Miembros que se conectaron" sin haber entrado. Se chequea en dos
+  lugares: `impersonatingLabel` apaga el latido, y `enVerComo()` (de
+  AuthContext) en cada latido, porque supabase-js avisa la sesión del
+  miembro un instante ANTES de que `verComo()` termine y ponga el cartel. La
+  marca se prende antes de pedir la sesión y se apaga solo si de verdad se
+  volvió a la cuenta propia o se cerró la sesión (si volver falla, sigue
+  prendida). Las últimas conexiones que ya quedaron pisadas por un "Ver
+  como" de antes no se pueden corregir. Test: `VerComoLatido.test.tsx`.
 
 ## Infra: rutas directas (F5) daban 404 en Vercel
 

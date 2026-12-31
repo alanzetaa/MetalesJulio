@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
 import { ColumnasPorDia } from "../components/admin/estadisticas/ColumnasPorDia";
+import { QuienesEntraron, type FiltroQuienes } from "../components/admin/estadisticas/QuienesEntraron";
 import { GrupoDeRecuadros, ListaConNumeros, Recuadros } from "../components/admin/estadisticas/Recuadros";
 import {
+  cuantos,
   etiquetaDia,
   formatoNumero,
   nombreDispositivo,
@@ -16,7 +18,12 @@ import {
 } from "../utils/estadisticas";
 import { capitalizarNombre } from "../utils/format";
 
+// "Hoy" es el de entrada (pedido de Alan, 31/12/2026: con "30 días" de
+// entrada, "4 visitantes hoy" al lado de "10 entraron con su cuenta" en el
+// período no cerraba). Sin "Últimos": con cuatro botones no entraban en el
+// celular.
 const PERIODOS = [
+  { dias: 1, etiqueta: "Hoy" },
   { dias: 7, etiqueta: "7 días" },
   { dias: 30, etiqueta: "30 días" },
   { dias: 90, etiqueta: "90 días" },
@@ -39,11 +46,6 @@ function diaYHora(iso: string | null): { dia: string; hora: string } | null {
   return { dia: `${parte("day")}/${parte("month")}`, hora: `${parte("hour")}:${parte("minute")}` };
 }
 
-/** "1 visita" / "3 visitas": el número con la palabra en singular o plural. */
-function cuantos(n: number, singular: string, plural: string): string {
-  return `${formatoNumero(n)} ${n === 1 ? singular : plural}`;
-}
-
 /** "25/12, 17:00" (ver diaYHora). */
 function fechaHora(iso: string | null): string {
   const f = diaYHora(iso);
@@ -62,7 +64,7 @@ function actualizado(iso: string | null): string {
  * supabase/comunidad-abierta.sql y reglas.md ("HQ: Estadísticas").
  */
 export function EstadisticasPage() {
-  const [dias, setDias] = useState(30);
+  const [dias, setDias] = useState(1);
 
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["adminEstadisticas", dias],
@@ -93,7 +95,7 @@ export function EstadisticasPage() {
               aria-pressed={dias === p.dias}
               onClick={() => setDias(p.dias)}
             >
-              Últimos {p.etiqueta}
+              {p.etiqueta}
             </button>
           ))}
         </div>
@@ -134,7 +136,23 @@ function Contenido({ e }: { e: Estadisticas }) {
   const reg = e.registros;
   const com = e.comunidad;
   const inv = e.invitaciones;
+  const unDia = e.dias === 1;
   const periodo = e.desde && e.hasta ? `del ${etiquetaDia(e.desde)} al ${etiquetaDia(e.hasta)}` : "";
+  const titulo = unDia ? `Visitas de hoy${e.hasta ? ` (${etiquetaDia(e.hasta)})` : ""}` : `Visitas ${periodo}`.trim();
+  // Los que no vieron los trabajos ni se quedaron en la portada: entraron con
+  // su cuenta directo a otra sección (ver admin_estadisticas, "por_visitante").
+  const otros = Math.max(0, v.personas - v.vieronTrabajos - v.soloPortada);
+  const sinCuenta = Math.max(0, v.personas - v.conSesion);
+  // "Quiénes entraron": se abre al tocar un recuadro, ya filtrado por ese recuadro.
+  const [quienes, setQuienes] = useState<FiltroQuienes | null>(null);
+  const idQuienes = useId();
+  const tocar = (f: FiltroQuienes) => setQuienes((actual) => (actual === f ? null : f));
+  const boton = (f: FiltroQuienes) => ({
+    alTocar: () => tocar(f),
+    abierto: quienes === f,
+    controla: quienes ? idQuienes : undefined,
+    accion: quienes === f ? "Ocultar la lista" : "Ver quiénes",
+  });
 
   return (
     <>
@@ -142,22 +160,60 @@ function Contenido({ e }: { e: Estadisticas }) {
           andando, su estado queda en el detalle). */}
       {inv && !inv.activo && <EstadoInvitacion inv={inv} />}
 
-      <h3 className="est-h3">Visitas</h3>
+      <h3 className="est-h3">{titulo}</h3>
+      {!v.conDesglose && (
+        <p className="est-estado is-frenado" role="note">
+          Falta correr <strong>supabase/estadisticas-hoy.sql</strong> en Supabase: hasta entonces “Vieron los trabajos” y
+          “Se fueron sin mirar” aparecen en cero.
+        </p>
+      )}
       <Recuadros
         recuadros={[
-          { valor: formatoNumero(v.hoy.personas), etiqueta: "Visitantes hoy", nota: cuantos(v.hoy.vistas, "página vista", "páginas vistas") },
-          { valor: formatoNumero(v.personas), etiqueta: "Visitantes en el período", nota: periodo },
+          {
+            valor: formatoNumero(v.vieronTrabajos),
+            etiqueta: "Vieron los trabajos",
+            nota: `de ${formatoNumero(v.personas)} que ${v.personas === 1 ? "entró" : "entraron"}`,
+            ...boton("vieron"),
+          },
+          {
+            valor: formatoNumero(v.soloPortada),
+            etiqueta: "Se fueron sin mirar",
+            nota: "solo vieron la portada",
+            ...boton("portada"),
+          },
           {
             valor: formatoNumero(v.conSesion),
-            etiqueta: "Entraron con su cuenta",
-            nota: `${porcentaje(v.conSesion, v.personas)} de los visitantes`,
+            etiqueta: "Con su cuenta",
+            nota: `${formatoNumero(sinCuenta)} sin registro`,
+            ...boton("cuenta"),
           },
-          { valor: formatoNumero(v.vistas), etiqueta: "Páginas vistas", nota: cuantos(v.sesiones, "visita", "visitas") },
+          { valor: formatoNumero(v.vistas), etiqueta: "Páginas vistas", nota: "entre todos" },
         ]}
       />
+      {/* Las aclaraciones van pegadas a los recuadros, antes de la lista. */}
+      {v.conDesglose && otros > 0 && (
+        <p className="est-nota est-nota-seccion">
+          {otros === 1 ? "Otro entró" : `Otros ${formatoNumero(otros)} entraron`} con su cuenta directo a otra sección, sin
+          pasar por los trabajos (por ejemplo, a completar su perfil o a ver sus mensajes).
+        </p>
+      )}
       <p className="est-nota est-nota-seccion">
         Se cuentan navegadores: la misma persona en el celular, en la compu o dentro de Instagram cuenta más de una vez.
       </p>
+      {quienes && (
+        <QuienesEntraron
+          id={idQuienes}
+          dias={e.dias}
+          filtro={quienes}
+          onFiltro={setQuienes}
+          onCerrar={() => setQuienes(null)}
+        />
+      )}
+      {v.medicionDesde && e.desde && e.desde < v.medicionDesde && (
+        <p className="est-nota est-nota-seccion">
+          Las visitas se miden desde el {etiquetaDia(v.medicionDesde)}: antes de ese día no hay datos.
+        </p>
+      )}
       {v.diasTope.length > 0 && (
         <p className="est-estado is-frenado" role="note">
           {v.diasTope.length === 1 ? "Este día" : "Estos días"} se llegó al tope de {formatoNumero(v.topeDiario)} registros
@@ -165,23 +221,39 @@ function Contenido({ e }: { e: Estadisticas }) {
           <strong>{v.diasTope.map(etiquetaDia).join(", ")}</strong>.
         </p>
       )}
-      <ColumnasPorDia
-        titulo="Visitantes por día"
-        unidad="visitantes"
-        unidadSingular="visitante"
-        resumen={`${formatoNumero(v.personas)} en el período`}
-        puntos={v.serie.map((d) => ({
-          dia: d.dia,
-          valor: d.personas,
-          detalle: [`${formatoNumero(d.conSesion)} con su cuenta`, cuantos(d.vistas, "página vista", "páginas vistas")],
-        }))}
-      />
-      <GrupoDeRecuadros
-        titulo="De dónde llegan"
-        nota="Visitas según el sitio o la app de donde vinieron."
-        porcentajeDe="de las visitas"
-        filas={v.origenes.map((f) => ({ clave: f.clave, nombre: nombreOrigen(f.clave), valor: f.valor }))}
-      />
+      {/* Con un solo día, el gráfico sería una sola columna: no se muestra. */}
+      {!unDia && (
+        <ColumnasPorDia
+          titulo="Visitantes por día"
+          unidad="visitantes"
+          unidadSingular="visitante"
+          resumen={`${formatoNumero(v.personas)} en el período`}
+          puntos={v.serie.map((d) => ({
+            dia: d.dia,
+            valor: d.personas,
+            detalle: [
+              ...(v.conDesglose ? [`${formatoNumero(d.vieronTrabajos)} vieron los trabajos`] : []),
+              `${formatoNumero(d.conSesion)} con su cuenta`,
+              cuantos(d.vistas, "página vista", "páginas vistas"),
+            ],
+          }))}
+        />
+      )}
+      {v.conDesglose ? (
+        <GrupoDeRecuadros
+          titulo="De dónde llegan"
+          nota="Visitantes según el sitio o la app de donde vinieron (si entraron más de una vez, la primera)."
+          porcentajeDe="de los visitantes"
+          filas={v.origenesPersonas.map((f) => ({ clave: f.clave, nombre: nombreOrigen(f.clave), valor: f.valor }))}
+        />
+      ) : (
+        <GrupoDeRecuadros
+          titulo="De dónde llegan"
+          nota="Visitas según el sitio o la app de donde vinieron."
+          porcentajeDe="de las visitas"
+          filas={v.origenes.map((f) => ({ clave: f.clave, nombre: nombreOrigen(f.clave), valor: f.valor }))}
+        />
+      )}
 
       <details className="est-detalle">
         <summary>Ver todo el detalle</summary>
@@ -323,6 +395,18 @@ function Contenido({ e }: { e: Estadisticas }) {
             Un “visitante” es un navegador: alguien que entra desde el celular y desde la compu cuenta como dos. Si
             borra los datos del navegador, cuenta como nuevo.
           </li>
+          <li>
+            “Vieron los trabajos”: entraron a Buscar o a algún perfil. “Se fueron sin mirar”: no pasaron de la portada.
+          </li>
+          <li>
+            “Con su cuenta”: iniciaron sesión, o ya la tenían iniciada y entraron a una parte que solo se ve con cuenta
+            (por ejemplo, Mensajes). Los demás están “sin registro”.
+          </li>
+          <li>
+            La lista de quiénes entraron no tiene nombres: el registro de visitas no guarda la cuenta de nadie. Los
+            nombres de “Miembros que se conectaron” salen de la última conexión de cada miembro, que el sitio anota
+            mientras tiene la sesión iniciada.
+          </li>
           <li>Una “visita” termina después de 30 minutos sin actividad.</li>
           <li>
             No se cuentan los navegadores donde entró alguien de HQ Metales en los últimos 120 días, ni los robots de buscadores o
@@ -342,7 +426,7 @@ function Contenido({ e }: { e: Estadisticas }) {
           <li>
             “De dónde llegan” sale del sitio anterior o de la app (Instagram y Facebook se reconocen aunque no avisen
             de dónde vienen). Lo que no trae dato queda como “Directo o sin dato”, por ejemplo algunos links abiertos desde
-            WhatsApp.
+            WhatsApp. Cada visitante cuenta una sola vez: si entró varias veces, según la primera del período.
           </li>
           <li>Cuentas, perfiles, publicaciones y mensajes son exactos: salen directo de la base.</li>
         </ul>

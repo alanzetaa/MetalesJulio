@@ -111,6 +111,7 @@ function auth(estado: {
     impersonatingLabel: estado.impersonatingLabel ?? null,
     verComo: vi.fn(),
     salirDeVerComo: vi.fn(),
+    enVerComo: () => false,
   } as unknown as ReturnType<typeof useAuth>);
 }
 

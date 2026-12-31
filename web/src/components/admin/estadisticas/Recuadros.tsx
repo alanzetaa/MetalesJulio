@@ -5,6 +5,16 @@ export interface Recuadro {
   valor: string;
   etiqueta: string;
   nota?: string;
+  /**
+   * Si se pasa, el recuadro es un botón (por ejemplo, abre la lista de
+   * quiénes entraron). "abierto" dice si lo que abre está a la vista y
+   * "controla" es el id de eso, para los lectores de pantalla.
+   */
+  alTocar?: () => void;
+  abierto?: boolean;
+  controla?: string;
+  /** Texto de la acción, debajo de la nota ("Ver quiénes"). */
+  accion?: string;
 }
 
 /**
@@ -15,13 +25,29 @@ export interface Recuadro {
 export function Recuadros({ recuadros, chicos = false }: { recuadros: Recuadro[]; chicos?: boolean }) {
   return (
     <div className={"est-tiles" + (chicos ? " est-tiles-chicos" : "")}>
-      {recuadros.map((t) => (
-        <div className="est-tile" key={t.etiqueta}>
-          <b>{t.valor}</b>
-          <span>{t.etiqueta}</span>
-          {t.nota && <small>{t.nota}</small>}
-        </div>
-      ))}
+      {recuadros.map((t) =>
+        t.alTocar ? (
+          <button
+            type="button"
+            className={"est-tile est-tile-boton" + (t.abierto ? " is-abierto" : "")}
+            key={t.etiqueta}
+            onClick={t.alTocar}
+            aria-expanded={t.abierto ?? false}
+            aria-controls={t.controla}
+          >
+            <b>{t.valor}</b>
+            <span>{t.etiqueta}</span>
+            {t.nota && <small>{t.nota}</small>}
+            {t.accion && <em className="est-tile-accion">{t.accion}</em>}
+          </button>
+        ) : (
+          <div className="est-tile" key={t.etiqueta}>
+            <b>{t.valor}</b>
+            <span>{t.etiqueta}</span>
+            {t.nota && <small>{t.nota}</small>}
+          </div>
+        )
+      )}
     </div>
   );
 }

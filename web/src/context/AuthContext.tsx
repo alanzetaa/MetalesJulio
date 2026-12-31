@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabaseClient";
 import type { ProfileRow } from "../lib/database.types";
@@ -21,6 +21,13 @@ interface AuthContextValue {
   verComo: (targetId: string, label: string) => Promise<string | null>;
   /** Vuelve a la sesión propia del súper admin, cerrando "Ver como" */
   salirDeVerComo: () => Promise<void>;
+  /**
+   * true si la sesión de ahora es la de un "Ver como" (o está por serlo). A
+   * diferencia de impersonatingLabel, ya es true desde ANTES de que llegue la
+   * sesión del miembro, así nada se anota a su nombre en ese instante (por
+   * ejemplo, su última conexión: ver useHeartbeat). Función estable.
+   */
+  enVerComo: () => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // desloguea del todo, sin dejar ningún resto pisado.
   const [adminBackupSession, setAdminBackupSession] = useState<Session | null>(null);
   const [impersonatingLabel, setImpersonatingLabel] = useState<string | null>(null);
+  // "La sesión de ahora es de un Ver como". Se prende antes de pedir la
+  // sesión del miembro (supabase-js avisa la sesión nueva antes de que
+  // verifyOtp termine, o sea, antes de setImpersonatingLabel) y se apaga solo
+  // cuando de verdad se volvió a la sesión propia o se cerró la sesión.
+  const verComoRef = useRef(false);
+  const enVerComo = useCallback(() => verComoRef.current, []);
 
   // Guarda contra respuestas obsoletas: si la sesión cambió mientras una
   // consulta estaba en vuelo (por ej. cambiando de cuenta rápido en la misma
@@ -111,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // respaldo ya inválida) si alguien volvía a loguearse en la misma
       // pestaña después.
       if (!newSession) {
+        verComoRef.current = false;
         setAdminBackupSession(null);
         setImpersonatingLabel(null);
       }
@@ -131,11 +145,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!resultado?.email || !resultado.hashedToken) return "No se pudo generar la sesión.";
 
     const backup = session;
-    const { error: otpError } = await supabase.auth.verifyOtp({
-      token_hash: resultado.hashedToken,
-      type: "magiclink",
-    });
-    if (otpError) return otpError.message;
+    verComoRef.current = true;
+    let otpError: { message: string } | null = null;
+    try {
+      ({ error: otpError } = await supabase.auth.verifyOtp({
+        token_hash: resultado.hashedToken,
+        type: "magiclink",
+      }));
+    } catch (e) {
+      otpError = { message: e instanceof Error ? e.message : "No se pudo generar la sesión." };
+    }
+    if (otpError) {
+      // Sigue la sesión propia: no quedó ningún "Ver como" abierto.
+      verComoRef.current = false;
+      return otpError.message;
+    }
 
     setAdminBackupSession(backup);
     setImpersonatingLabel(label);
@@ -144,10 +168,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function salirDeVerComo() {
     if (!adminBackupSession) return;
-    await supabase.auth.setSession({
+    const { error } = await supabase.auth.setSession({
       access_token: adminBackupSession.access_token,
       refresh_token: adminBackupSession.refresh_token,
     });
+    // Si no se pudo volver, la sesión sigue siendo la del miembro: la marca
+    // queda prendida para no anotar nada a su nombre.
+    if (!error) verComoRef.current = false;
     setAdminBackupSession(null);
     setImpersonatingLabel(null);
   }
@@ -164,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     impersonatingLabel,
     verComo,
     salirDeVerComo,
+    enVerComo,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

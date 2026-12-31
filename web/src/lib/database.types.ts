@@ -375,6 +375,9 @@ export type Database = {
       registrar_evento: { Args: RegistrarEventoArgs; Returns: undefined };
       // La forma del JSON la valida y completa utils/estadisticas.ts.
       admin_estadisticas: { Args: { p_dias: number }; Returns: unknown };
+      // Quiénes entraron (supabase/estadisticas-hoy.sql); la forma la
+      // normaliza utils/estadisticas.ts (normalizarQuienesEntraron).
+      admin_visitantes: { Args: { p_dias: number }; Returns: unknown };
       // Campanita de me gusta (supabase/avisos-me-gusta.sql); la forma de cada
       // renglón la normaliza hooks/useAvisosMeGusta.ts.
       mis_avisos_me_gusta: { Args: Record<string, never>; Returns: unknown };

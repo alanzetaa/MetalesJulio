@@ -901,8 +901,9 @@ begin
   end if;
 
   -- Visitas. "personas" = navegadores distintos (una persona con celular y
-  -- compu cuenta como dos). "con_sesion" = los que iniciaron sesión ese día.
-  -- "equipo" = navegadores donde alguna vez inició sesión un súper admin.
+  -- compu cuenta como dos). "con_sesion" = los que entraron con su cuenta
+  -- (ver por_visitante). "equipo" = navegadores donde alguna vez inició
+  -- sesión un súper admin.
   with equipo as (
     select distinct e.visitante
     from public.visitas_eventos e
@@ -914,10 +915,31 @@ begin
     where e.creado_at >= v_desde
       and not exists (select 1 from equipo q where q.visitante = e.visitante)
   ),
+  -- Qué hizo cada navegador en el período (31/12/2026):
+  --   "vio los trabajos" = pasó por Buscar o por un perfil público;
+  --   "no pasó de la portada" = no estuvo en ninguna otra página;
+  --   "con su cuenta" = inició sesión en el período o estuvo en una página
+  --   que solo se ve con la sesión iniciada (por ejemplo, Mensajes: alguien
+  --   que dejó la pestaña abierta desde el día anterior).
+  -- Se mira la página de cualquier evento, no solo de las vistas. Las mismas
+  -- definiciones usa admin_visitantes() (supabase/estadisticas-hoy.sql).
+  por_visitante as (
+    select visitante,
+           coalesce(bool_or(ruta in ('/buscar', '/perfil/:id')), false) as vio_trabajos,
+           coalesce(bool_or(ruta is not null and ruta <> '/'), false) as paso_portada,
+           coalesce(bool_or(evento = 'ingreso'
+                            or (ruta is not null and ruta not in ('/', '/buscar', '/perfil/:id'))), false) as con_cuenta,
+           (array_agg(origen order by creado_at, id) filter (where origen is not null))[1] as origen
+    from ev
+    group by visitante
+  ),
   por_dia as (
     select dia,
            count(distinct visitante) as personas,
-           count(distinct visitante) filter (where evento = 'ingreso') as con_sesion,
+           count(distinct visitante) filter (
+             where evento = 'ingreso' or (ruta is not null and ruta not in ('/', '/buscar', '/perfil/:id'))
+           ) as con_sesion,
+           count(distinct visitante) filter (where ruta in ('/buscar', '/perfil/:id')) as vieron_trabajos,
            count(*) filter (where evento = 'vista') as vistas
     from ev
     group by dia
@@ -957,9 +979,13 @@ begin
   )
   select jsonb_build_object(
     'personas', (select count(distinct visitante) from ev),
-    'con_sesion', (select count(distinct visitante) from ev where evento = 'ingreso'),
+    'con_sesion', (select count(*) from por_visitante where con_cuenta),
+    'vieron_trabajos', (select count(*) from por_visitante where vio_trabajos),
+    'solo_portada', (select count(*) from por_visitante where not paso_portada),
     'sesiones', (select count(distinct sesion) from ev),
     'vistas', (select count(*) from ev where evento = 'vista'),
+    -- Primer día con visitas anotadas (se empezó a medir el 28/12/2026).
+    'medicion_desde', (select (min(e.creado_at) at time zone zona)::date from public.visitas_eventos e),
     'tope_diario', public.visitas_tope_diario(),
     'dias_tope', (
       select coalesce(jsonb_agg(c.dia order by c.dia), '[]'::jsonb)
@@ -976,6 +1002,7 @@ begin
                'dia', d.dia,
                'personas', coalesce(a.personas, 0),
                'con_sesion', coalesce(a.con_sesion, 0),
+               'vieron_trabajos', coalesce(a.vieron_trabajos, 0),
                'vistas', coalesce(a.vistas, 0)
              ) order by d.dia), '[]'::jsonb)
       from (select v_desde_dia + i as dia from generate_series(0, v_dias - 1) i) d
@@ -984,6 +1011,16 @@ begin
     'origenes', (
       select coalesce(jsonb_agg(jsonb_build_object('origen', x.origen, 'sesiones', x.n) order by x.n desc, x.origen), '[]'::jsonb)
       from (select origen, count(distinct sesion) as n from ev where origen is not null group by origen) x
+    ),
+    -- Lo mismo, pero por navegador y según de dónde llegó la primera vez en
+    -- el período: así suma justo la cantidad de visitantes.
+    'origenes_personas', (
+      select coalesce(jsonb_agg(jsonb_build_object('origen', x.origen, 'personas', x.n) order by x.n desc, x.origen), '[]'::jsonb)
+      from (
+        select coalesce(origen, 'desconocido') as origen, count(*) as n
+        from por_visitante
+        group by coalesce(origen, 'desconocido')
+      ) x
     ),
     'referentes', (
       select coalesce(jsonb_agg(jsonb_build_object('referente', x.referente, 'sesiones', x.n) order by x.n desc, x.referente), '[]'::jsonb)

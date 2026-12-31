@@ -9,6 +9,7 @@ export interface DiaVisitas {
   dia: string;
   personas: number;
   conSesion: number;
+  vieronTrabajos: number;
   vistas: number;
 }
 
@@ -62,16 +63,31 @@ export interface Estadisticas {
   hasta: string | null;
   visitas: {
     personas: number;
+    /** Entraron con su cuenta (ver admin_estadisticas, "por_visitante"). */
     conSesion: number;
+    /** Pasaron por Buscar o por un perfil. */
+    vieronTrabajos: number;
+    /** No pasaron de la portada. */
+    soloPortada: number;
+    /**
+     * false si la base todavía tiene la función de antes del 31/12/2026 (sin
+     * "vieron los trabajos"): falta correr supabase/estadisticas-hoy.sql.
+     */
+    conDesglose: boolean;
     sesiones: number;
     vistas: number;
+    /** Primer día con visitas anotadas ("AAAA-MM-DD"), o null si no hay ninguna. */
+    medicionDesde: string | null;
     hoy: { personas: number; conSesion: number; vistas: number };
     serie: DiaVisitas[];
     /** Tope de registros por día (freno de la base); 0 si la función no lo informa. */
     topeDiario: number;
     /** Días del período en que se llegó al tope (ese día no se contó todo). */
     diasTope: string[];
+    /** Visitas (no visitantes) por origen: lo que se mostraba antes del 31/12/2026. */
     origenes: Fila[];
+    /** Visitantes por origen (de dónde llegó cada uno la primera vez en el período). */
+    origenesPersonas: Fila[];
     referentes: Fila[];
     dispositivos: Fila[];
     paginas: Fila[];
@@ -158,8 +174,12 @@ export function normalizarEstadisticas(raw: unknown): Estadisticas {
     visitas: {
       personas: num(v.personas),
       conSesion: num(v.con_sesion),
+      vieronTrabajos: num(v.vieron_trabajos),
+      soloPortada: num(v.solo_portada),
+      conDesglose: "vieron_trabajos" in v,
       sesiones: num(v.sesiones),
       vistas: num(v.vistas),
+      medicionDesde: dias([v.medicion_desde])[0] ?? null,
       hoy: { personas: num(hoy.personas), conSesion: num(hoy.con_sesion), vistas: num(hoy.vistas) },
       serie: lista(v.serie)
         .filter((d) => texto(d.dia))
@@ -167,11 +187,13 @@ export function normalizarEstadisticas(raw: unknown): Estadisticas {
           dia: texto(d.dia) as string,
           personas: num(d.personas),
           conSesion: num(d.con_sesion),
+          vieronTrabajos: num(d.vieron_trabajos),
           vistas: num(d.vistas),
         })),
       topeDiario: num(v.tope_diario),
       diasTope: dias(v.dias_tope),
       origenes: filas(v.origenes, "origen", "sesiones"),
+      origenesPersonas: filas(v.origenes_personas, "origen", "personas"),
       referentes: filas(v.referentes, "referente", "sesiones"),
       dispositivos: filas(v.dispositivos, "dispositivo", "personas"),
       paginas: filas(v.paginas, "ruta", "vistas"),
@@ -258,6 +280,100 @@ export function nombreOrigen(clave: string): string {
   return NOMBRE_ORIGEN[clave] ?? clave;
 }
 
+const DESDE_ORIGEN: Record<string, string> = {
+  directo: "directo o sin dato",
+  instagram: "desde Instagram",
+  facebook: "desde Facebook",
+  whatsapp: "desde WhatsApp",
+  google: "desde Google",
+  mail: "desde un mail",
+  otro: "desde otro sitio",
+};
+
+/** De dónde llegó un visitante, para leer en un renglón: "desde Instagram". */
+export function desdeOrigen(clave: string | null): string | null {
+  if (!clave) return null;
+  return DESDE_ORIGEN[clave] ?? `desde ${clave}`;
+}
+
+/** Un visitante de la lista de "Quiénes entraron" (sin nombre: ver admin_visitantes()). */
+export interface Visitante {
+  primera: string;
+  ultima: string;
+  veces: number;
+  paginas: number;
+  perfiles: number;
+  vioTrabajos: boolean;
+  soloPortada: boolean;
+  conCuenta: boolean;
+  cuentaNueva: boolean;
+  intento: boolean;
+  abrioRegistro: boolean;
+  dispositivo: string | null;
+  origen: string | null;
+}
+
+export interface MiembroConectado {
+  id: string;
+  nombre: string;
+  apellido: string;
+  ultimaActividad: string;
+}
+
+export interface QuienesEntraron {
+  dias: number;
+  desde: string | null;
+  hasta: string | null;
+  /** Cuántas filas trae cada lista como mucho (las más recientes). */
+  tope: number;
+  visitantes: { total: number; filas: Visitante[] };
+  miembros: { total: number; filas: MiembroConectado[] };
+}
+
+/** Lo que devuelve admin_visitantes() (supabase/estadisticas-hoy.sql), normalizado como el resto. */
+export function normalizarQuienesEntraron(raw: unknown): QuienesEntraron {
+  const r = obj(raw);
+  const vis = obj(r.visitantes);
+  const mie = obj(r.miembros);
+  return {
+    dias: num(r.dias),
+    desde: texto(r.desde),
+    hasta: texto(r.hasta),
+    tope: num(r.tope),
+    visitantes: {
+      total: num(vis.total),
+      filas: lista(vis.filas)
+        .filter((f) => texto(f.primera))
+        .map((f) => ({
+          primera: texto(f.primera) as string,
+          ultima: texto(f.ultima) ?? (texto(f.primera) as string),
+          veces: num(f.veces),
+          paginas: num(f.paginas),
+          perfiles: num(f.perfiles),
+          vioTrabajos: f.vio_trabajos === true,
+          soloPortada: f.solo_portada === true,
+          conCuenta: f.con_cuenta === true,
+          cuentaNueva: f.cuenta_nueva === true,
+          intento: f.intento === true,
+          abrioRegistro: f.abrio_registro === true,
+          dispositivo: texto(f.dispositivo),
+          origen: texto(f.origen),
+        })),
+    },
+    miembros: {
+      total: num(mie.total),
+      filas: lista(mie.filas)
+        .filter((m) => texto(m.id) && texto(m.ultima_actividad))
+        .map((m) => ({
+          id: texto(m.id) as string,
+          nombre: texto(m.nombre) ?? "",
+          apellido: texto(m.apellido) ?? "",
+          ultimaActividad: texto(m.ultima_actividad) as string,
+        })),
+    },
+  };
+}
+
 const NOMBRE_DISPOSITIVO: Record<string, string> = { celular: "Celular", tablet: "Tablet", compu: "Computadora" };
 
 export function nombreDispositivo(clave: string): string {
@@ -294,6 +410,34 @@ export function etiquetaDia(dia: string): string {
 
 export function formatoNumero(n: number): string {
   return n.toLocaleString("es-AR");
+}
+
+/** "1 visita" / "3 visitas": el número con la palabra en singular o plural. */
+export function cuantos(n: number, singular: string, plural: string): string {
+  return `${formatoNumero(n)} ${n === 1 ? singular : plural}`;
+}
+
+const ZONA = "America/Argentina/Buenos_Aires";
+
+/**
+ * Día ("AAAA-MM-DD") y hora ("17:05", 24 h) de un momento, en hora
+ * argentina; null si la fecha no se entiende.
+ */
+export function diaYHoraArgentina(iso: string | null): { dia: string; hora: string } | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value ?? "";
+  return { dia: `${parte("year")}-${parte("month")}-${parte("day")}`, hora: `${parte("hour")}:${parte("minute")}` };
 }
 
 /**

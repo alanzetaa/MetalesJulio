@@ -1714,8 +1714,9 @@ begin
   end if;
 
   -- Visitas. "personas" = navegadores distintos (una persona con celular y
-  -- compu cuenta como dos). "con_sesion" = los que iniciaron sesión ese día.
-  -- "equipo" = navegadores donde alguna vez inició sesión un súper admin.
+  -- compu cuenta como dos). "con_sesion" = los que entraron con su cuenta
+  -- (ver por_visitante). "equipo" = navegadores donde alguna vez inició
+  -- sesión un súper admin.
   with equipo as (
     select distinct e.visitante
     from public.visitas_eventos e
@@ -1727,10 +1728,31 @@ begin
     where e.creado_at >= v_desde
       and not exists (select 1 from equipo q where q.visitante = e.visitante)
   ),
+  -- Qué hizo cada navegador en el período (31/12/2026):
+  --   "vio los trabajos" = pasó por Buscar o por un perfil público;
+  --   "no pasó de la portada" = no estuvo en ninguna otra página;
+  --   "con su cuenta" = inició sesión en el período o estuvo en una página
+  --   que solo se ve con la sesión iniciada (por ejemplo, Mensajes: alguien
+  --   que dejó la pestaña abierta desde el día anterior).
+  -- Se mira la página de cualquier evento, no solo de las vistas. Las mismas
+  -- definiciones usa admin_visitantes() (supabase/estadisticas-hoy.sql).
+  por_visitante as (
+    select visitante,
+           coalesce(bool_or(ruta in ('/buscar', '/perfil/:id')), false) as vio_trabajos,
+           coalesce(bool_or(ruta is not null and ruta <> '/'), false) as paso_portada,
+           coalesce(bool_or(evento = 'ingreso'
+                            or (ruta is not null and ruta not in ('/', '/buscar', '/perfil/:id'))), false) as con_cuenta,
+           (array_agg(origen order by creado_at, id) filter (where origen is not null))[1] as origen
+    from ev
+    group by visitante
+  ),
   por_dia as (
     select dia,
            count(distinct visitante) as personas,
-           count(distinct visitante) filter (where evento = 'ingreso') as con_sesion,
+           count(distinct visitante) filter (
+             where evento = 'ingreso' or (ruta is not null and ruta not in ('/', '/buscar', '/perfil/:id'))
+           ) as con_sesion,
+           count(distinct visitante) filter (where ruta in ('/buscar', '/perfil/:id')) as vieron_trabajos,
            count(*) filter (where evento = 'vista') as vistas
     from ev
     group by dia
@@ -1770,9 +1792,13 @@ begin
   )
   select jsonb_build_object(
     'personas', (select count(distinct visitante) from ev),
-    'con_sesion', (select count(distinct visitante) from ev where evento = 'ingreso'),
+    'con_sesion', (select count(*) from por_visitante where con_cuenta),
+    'vieron_trabajos', (select count(*) from por_visitante where vio_trabajos),
+    'solo_portada', (select count(*) from por_visitante where not paso_portada),
     'sesiones', (select count(distinct sesion) from ev),
     'vistas', (select count(*) from ev where evento = 'vista'),
+    -- Primer día con visitas anotadas (se empezó a medir el 28/12/2026).
+    'medicion_desde', (select (min(e.creado_at) at time zone zona)::date from public.visitas_eventos e),
     'tope_diario', public.visitas_tope_diario(),
     'dias_tope', (
       select coalesce(jsonb_agg(c.dia order by c.dia), '[]'::jsonb)
@@ -1789,6 +1815,7 @@ begin
                'dia', d.dia,
                'personas', coalesce(a.personas, 0),
                'con_sesion', coalesce(a.con_sesion, 0),
+               'vieron_trabajos', coalesce(a.vieron_trabajos, 0),
                'vistas', coalesce(a.vistas, 0)
              ) order by d.dia), '[]'::jsonb)
       from (select v_desde_dia + i as dia from generate_series(0, v_dias - 1) i) d
@@ -1797,6 +1824,16 @@ begin
     'origenes', (
       select coalesce(jsonb_agg(jsonb_build_object('origen', x.origen, 'sesiones', x.n) order by x.n desc, x.origen), '[]'::jsonb)
       from (select origen, count(distinct sesion) as n from ev where origen is not null group by origen) x
+    ),
+    -- Lo mismo, pero por navegador y según de dónde llegó la primera vez en
+    -- el período: así suma justo la cantidad de visitantes.
+    'origenes_personas', (
+      select coalesce(jsonb_agg(jsonb_build_object('origen', x.origen, 'personas', x.n) order by x.n desc, x.origen), '[]'::jsonb)
+      from (
+        select coalesce(origen, 'desconocido') as origen, count(*) as n
+        from por_visitante
+        group by coalesce(origen, 'desconocido')
+      ) x
     ),
     'referentes', (
       select coalesce(jsonb_agg(jsonb_build_object('referente', x.referente, 'sesiones', x.n) order by x.n desc, x.referente), '[]'::jsonb)
@@ -2414,6 +2451,139 @@ revoke all on function public.marcar_avisos_me_gusta_vistos(timestamptz) from pu
 grant execute on function public.marcar_avisos_me_gusta_vistos(timestamptz) to authenticated;
 
 -- ===== Avisos de me gusta (campanita) (fin) =====
+
+-- ===== Estadísticas: "Hoy" y quiénes entraron (31/12/2026; espejo de supabase/estadisticas-hoy.sql) =====
+-- (admin_estadisticas() se actualizó en su lugar, más arriba.)
+-- Quiénes entraron en el período (HQ Metales > Estadísticas, al tocar un
+-- recuadro de visitas). Solo súper admins. Devuelve dos listas:
+--   "visitantes": uno por navegador, SIN nombres ni ningún identificador (el
+--   registro de visitas no guarda la cuenta de nadie): a qué hora entró, de
+--   qué aparato, de dónde llegó (la primera vez en el período), cuántas
+--   veces entró, cuántas páginas vio, si vio los trabajos o no pasó de la
+--   portada, y si entró con su cuenta o sin registro. Las definiciones son
+--   las mismas de admin_estadisticas() (ver por_visitante), así cada lista
+--   suma lo mismo que su recuadro. Sin los navegadores del equipo.
+--   "miembros": los que se conectaron en el período, con nombre y la hora de
+--   su última conexión (profiles.ultima_actividad: la pisa el sitio cada
+--   minuto mientras la persona está con la sesión iniciada). Sin los súper
+--   admins.
+-- Cada lista trae como mucho 300 filas (las más recientes) y el total.
+create or replace function public.admin_visitantes(p_dias integer default 1)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  zona constant text := 'America/Argentina/Buenos_Aires';
+  v_dias integer := least(greatest(coalesce(p_dias, 1), 1), 90);
+  v_hoy date := (now() at time zone zona)::date;
+  v_desde_dia date := v_hoy - (v_dias - 1);
+  v_desde timestamptz := v_desde_dia::timestamp at time zone zona;
+  v_tope constant integer := 300;
+  v_visitantes jsonb;
+  v_miembros jsonb;
+begin
+  if not public.es_super_admin() then
+    raise exception 'No autorizado';
+  end if;
+
+  with equipo as (
+    select distinct e.visitante
+    from public.visitas_eventos e
+    where e.es_equipo
+  ),
+  ev as (
+    select e.*
+    from public.visitas_eventos e
+    where e.creado_at >= v_desde
+      and not exists (select 1 from equipo q where q.visitante = e.visitante)
+  ),
+  por_visitante as (
+    select e.visitante,
+           min(e.creado_at) as primera,
+           max(e.creado_at) as ultima,
+           count(distinct e.sesion) as veces,
+           count(*) filter (where e.evento = 'vista') as paginas,
+           count(distinct e.perfil_id) as perfiles,
+           coalesce(bool_or(e.ruta in ('/buscar', '/perfil/:id')), false) as vio_trabajos,
+           coalesce(bool_or(e.ruta is not null and e.ruta <> '/'), false) as paso_portada,
+           coalesce(bool_or(e.evento = 'ingreso'
+                            or (e.ruta is not null and e.ruta not in ('/', '/buscar', '/perfil/:id'))), false) as con_cuenta,
+           coalesce(bool_or(e.evento = 'ingreso' and e.cuenta_nueva), false) as cuenta_nueva,
+           coalesce(bool_or(e.evento = 'sin_cuenta'), false) as intento,
+           coalesce(bool_or(e.evento = 'registro_abierto'), false) as abrio_registro,
+           (array_agg(e.dispositivo order by e.creado_at, e.id) filter (where e.dispositivo is not null))[1] as dispositivo,
+           (array_agg(e.origen order by e.creado_at, e.id) filter (where e.origen is not null))[1] as origen
+    from ev e
+    group by e.visitante
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from por_visitante),
+    'filas', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'primera', x.primera,
+               'ultima', x.ultima,
+               'veces', x.veces,
+               'paginas', x.paginas,
+               'perfiles', x.perfiles,
+               'vio_trabajos', x.vio_trabajos,
+               'solo_portada', not x.paso_portada,
+               'con_cuenta', x.con_cuenta,
+               'cuenta_nueva', x.cuenta_nueva,
+               'intento', x.intento,
+               'abrio_registro', x.abrio_registro,
+               'dispositivo', x.dispositivo,
+               'origen', x.origen
+             ) order by x.primera desc, x.visitante), '[]'::jsonb)
+      from (
+        select * from por_visitante
+        order by primera desc, visitante
+        limit v_tope
+      ) x
+    )
+  ) into v_visitantes;
+
+  select jsonb_build_object(
+    'total', (
+      select count(*) from public.profiles p
+      where p.ultima_actividad >= v_desde
+        and not exists (select 1 from public.super_admins s where s.user_id = p.id)
+    ),
+    'filas', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'id', x.id,
+               'nombre', x.nombre,
+               'apellido', x.apellido,
+               'ultima_actividad', x.ultima_actividad
+             ) order by x.ultima_actividad desc, x.id), '[]'::jsonb)
+      from (
+        select p.id, p.nombre, p.apellido, p.ultima_actividad
+        from public.profiles p
+        where p.ultima_actividad >= v_desde
+          and not exists (select 1 from public.super_admins s where s.user_id = p.id)
+        order by p.ultima_actividad desc, p.id
+        limit v_tope
+      ) x
+    )
+  ) into v_miembros;
+
+  return jsonb_build_object(
+    'generado_at', now(),
+    'dias', v_dias,
+    'desde', v_desde_dia,
+    'hasta', v_hoy,
+    'tope', v_tope,
+    'visitantes', v_visitantes,
+    'miembros', v_miembros
+  );
+end;
+$$;
+
+revoke all on function public.admin_visitantes(integer) from public, anon;
+grant execute on function public.admin_visitantes(integer) to authenticated;
+
+-- ===== Estadísticas: "Hoy" y quiénes entraron (fin) =====
 
 -- Después de correr todo lo de arriba, para convertir a alguien en súper
 -- admin: que se registre normalmente en el sitio con su email, y después
