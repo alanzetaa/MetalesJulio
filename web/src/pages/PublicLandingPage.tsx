@@ -67,7 +67,7 @@ const PREGUNTAS = [
   {
     pregunta: "¿Qué oficios pueden participar?",
     respuesta:
-      "Todos los oficios del metal: joyería, herrería artística, soldadura, torno y mecanizado, carpintería metálica, escultura, restauración de piezas, afilado y más.",
+      "Todos los oficios del metal: joyería, platería criolla, mates y bombillas, cuchillería, arte y escultura en metal, soldadura, torno y mecanizado y más. También se publican cursos y clases.",
   },
 ];
 

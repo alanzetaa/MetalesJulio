@@ -2208,7 +2208,69 @@ Quedan, sin tocar: los otros rubros (Herrería artística, Soldadura,
 Carpintería metálica, Torno y mecanizado) y la descripción de quiénes
 participan en los Términos. La lista de rubros
 quedó para que la revise Bruno (no tiene Platería criolla ni Cuchillería:
-esos trabajos caen en "Otros oficios").
+esos trabajos caen en "Otros oficios"). **Bruno la revisó el 31/12/2026:
+ver "Rubros nuevos"** (Herrería artística y Carpintería metálica ya no
+están).
+
+## Rubros nuevos (31/12/2026)
+
+**Pedido de Bruno** (por mensaje a Alan): sumar cursos, moto mensajería,
+"algo de cuchillos", "algo de mates" / "mates y bombillas" y "arte/piezas
+en metal"; sacar los que no se usan (Carpintería metálica, Herrería
+artística) y modificar "Herramientas y afilado". Alan: "arrancá
+directamente con las modificaciones". Después Bruno sumó: cuchillos como
+"herramientas y filos, para que entren todos los cuchilleros"; "mates,
+bombillas y relacionados tipo materas"; "restauración de piezas puede ser
+otro rubro" (Alan eligió Platería criolla); y que en Joyería y en Otros
+oficios había muchas publicaciones que podían estar mejor ubicadas.
+
+Lista nueva (`CATEGORIES` en `web/src/constants/categories.ts`, alfabética
+con "Otros oficios" al final): Arte y escultura en metal, Cursos y clases,
+Herramientas y filos, Joyería y bijouterie, Mates, bombillas y accesorios,
+Moto mensajería y envíos, Platería criolla, Soldadura, Torno y mecanizado,
+Otros oficios.
+
+- **Se sacaron** Carpintería metálica, Herrería artística y Herramientas y
+  afilado: contadas en el sitio en vivo el 31/12, tenían 0 publicaciones
+  activas cada una (de 98).
+- **"Herramientas y afilado" pasó a "Herramientas y filos"** (nombre de
+  Bruno: para que entren todos los cuchilleros).
+- **"Escultura en metal" pasó a "Arte y escultura en metal"**: se juntó con
+  "arte/piezas en metal" para no tener dos rubros casi iguales.
+- **"Mates, bombillas y accesorios"**: "accesorios" (elegido por Alan) para
+  que entre lo relacionado: materas, virolas, yerberas, letras para mates.
+- **"Restauración de piezas" pasó a ser "Platería criolla"** (elegido por
+  Alan): con el cambio, Restauración se quedaba sin publicaciones (la única
+  era "Cuchillería", que pasó a Herramientas y filos).
+- **Las publicaciones que ya existían se pasaron a su rubro nuevo**
+  (`supabase/rubros-nuevos.sql`): 44 una por una (17 a Mates, bombillas y
+  accesorios, 6 a Herramientas y filos, 6 a Cursos y clases, 4 a Moto
+  mensajería y envíos, 6 a Arte y escultura en metal, 5 a Platería criolla)
+  y todas las de "Escultura en metal" por el nombre. Cómo quedan las 98
+  activas: Joyería 36, Mates 17, Arte y escultura 14, Cursos 6,
+  Herramientas y filos 6, Platería criolla 5, Torno 5, Moto mensajería 4,
+  Otros oficios 3 (antes 28), Soldadura 2. Sin esto, los rubros nuevos
+  arrancaban vacíos y quien filtrara por uno nuevo no veía nada, porque la
+  gente no puede cambiar el rubro después de los 20 minutos. Criterio: solo
+  las que encajan claro por título y descripción; las dudosas quedaron
+  donde estaban ("Matrices" en Torno; "Maestro/a" en Soldadura; "TAU",
+  "Servicio de Lapidación" y "Trabajo en taller" en Joyería; flores de
+  tela, letras de alpaca para cuero y un "busco detalles de cobre" en
+  Otros). El SQL apaga el control de los 20 minutos solo durante el
+  cambio, dentro de una transacción, y lo vuelve a prender; no toca
+  títulos, descripciones, fechas, fotos ni me gusta. En el repo van solo
+  los id (es público); la lista con títulos se revisó en el chat.
+- Una publicación que todavía tenga un rubro viejo (borrada, de alguien
+  suspendido, o hecha justo antes del cambio) lo conserva y lo sigue viendo
+  al editarla (`opcionesDeRubro`, igual que con "Rejas y portones").
+- La respuesta de Preguntas frecuentes de la portada ("¿Qué oficios pueden
+  participar?") ahora dice: "Todos los oficios del metal: joyería, platería
+  criolla, mates y bombillas, cuchillería, arte y escultura en metal,
+  soldadura, torno y mecanizado y más. También se publican cursos y
+  clases."
+- Si se vuelven a cambiar los nombres, hay que pasar también las
+  publicaciones que ya existen (si no, quedan con el nombre viejo y no
+  aparecen al filtrar por el nuevo). Prueba: `web/tests/unit/rubros.test.ts`.
 
 ## Próximas ideas (no implementadas, para charlar)
 
