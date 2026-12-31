@@ -307,7 +307,17 @@ header{
   width:68px;height:68px;flex-shrink:0;border-radius:8px;border:1.5px dashed rgba(8,8,8,.25);
   background:none;font-size:22px;color:var(--color-muted);cursor:pointer;
 }
-.card-top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+/* Encabezado de la tarjeta (feed y "Mis publicaciones"): "Ofrezco/Busco" y
+   los botones (corazón, y guardar en el feed) en el primer renglón; el
+   rubro, en su propio renglón de ancho completo. Antes el rubro compartía el
+   renglón con los botones y, con nombres largos ("Mates, bombillas y
+   accesorios", rubros del 31/12/2026), los empujaba afuera de la tarjeta.
+   Si aun así no entra (celulares chicos), se parte en dos renglones. */
+.card-top-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:6px;align-items:start;}
+.card-top-row .badge-row{display:contents;}
+.card-top-row .badge-tipo{grid-column:1;grid-row:1;justify-self:start;align-self:center;}
+.card-top-row > :not(.badge-row){grid-column:2;grid-row:1;}
+.card-top-row .badge-link{grid-column:1 / -1;grid-row:2;justify-self:start;white-space:normal;max-width:100%;line-height:1.35;}
 .like-btn{
   display:flex;align-items:center;gap:6px;background:none;border:0;padding:4px 8px;
   border-radius:40px;font-size:14px;font-weight:700;color:var(--color-muted);flex-shrink:0;

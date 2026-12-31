@@ -2268,6 +2268,16 @@ Otros oficios.
   criolla, mates y bombillas, cuchillería, arte y escultura en metal,
   soldadura, torno y mecanizado y más. También se publican cursos y
   clases."
+- **Encabezado de la tarjeta** (revisión en vivo del mismo día): con
+  nombres largos como "Mates, bombillas y accesorios", la etiqueta del
+  rubro compartía el renglón con el corazón y el botón de guardar, y los
+  empujaba afuera de la tarjeta en computadora (en celulares de 320 px ya
+  pasaba antes con rubros como "Joyería y bijouterie" si el número de me
+  gusta tenía 3 cifras). Ahora "Ofrezco/Busco" y los botones van en el
+  primer renglón y el rubro en su propio renglón de ancho completo (feed,
+  Favoritos, perfil y "Mis publicaciones"); si aun así no entra, se parte
+  en dos renglones. Prueba: `web/e2e/rubros-tarjeta.spec.ts` (todos los
+  rubros, 18 anchos de 320 a 1920 px).
 - Si se vuelven a cambiar los nombres, hay que pasar también las
   publicaciones que ya existen (si no, quedan con el nombre viejo y no
   aparecen al filtrar por el nuevo). Prueba: `web/tests/unit/rubros.test.ts`.
