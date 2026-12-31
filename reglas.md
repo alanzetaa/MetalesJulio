@@ -2278,6 +2278,25 @@ Otros oficios.
   Favoritos, perfil y "Mis publicaciones"); si aun así no entra, se parte
   en dos renglones. Prueba: `web/e2e/rubros-tarjeta.spec.ts` (todos los
   rubros, 18 anchos de 320 a 1920 px).
+- **Ajustes después de la revisión de Bruno** (mismo día,
+  `supabase/rubros-ajustes.sql`, 3 publicaciones por su id):
+  - La matera (la publicación se llama "Platería criolla", pero la foto es
+    una matera de cuero) pasó de Platería criolla a Mates, bombillas y
+    accesorios (pedido de Alan).
+  - Flores de tela y tocados pasó de Otros oficios a Joyería y bijouterie.
+    Bruno: "flores de tela entra en bijutería"; un rubro "Tocados" aparte
+    no va. Dejó abierta la idea de un rubro más relacionado con la moda
+    para tocados y flores (no se hizo: es para charlar).
+  - Letras de alpaca para trabajos sobre cuero pasó de Otros oficios a
+    Joyería y bijouterie. Bruno: "la joyería no necesariamente tiene que
+    ser una joya, tiene que ser el trabajo de un artesano que hace un
+    producto, salvo que sea mecanizado" (lo mecanizado va a Torno y
+    mecanizado).
+  - Cómo quedan las 98 activas: Joyería 38, Mates 18, Arte y escultura 14,
+    Cursos 6, Herramientas y filos 6, Torno 5, Platería criolla 4, Moto
+    mensajería 4, Soldadura 2, Otros oficios 1 (el "busco detalles de
+    cobre"). No hizo falta publicar nada en el sitio: los rubros ya
+    existían.
 - Si se vuelven a cambiar los nombres, hay que pasar también las
   publicaciones que ya existen (si no, quedan con el nombre viejo y no
   aparecen al filtrar por el nuevo). Prueba: `web/tests/unit/rubros.test.ts`.
